@@ -734,7 +734,7 @@ pub(crate) fn version_reached(actual: &str, required: &str) -> bool {
 
 pub fn get_update_notice() -> Option<String> {
     // Claude Duo ships its own engine; upstream's releases do not apply.
-    if crate::duo::is_managed() {
+    if crate::duo::is_bundled() {
         return None;
     }
     let (latest, _) = get_update_info()?;

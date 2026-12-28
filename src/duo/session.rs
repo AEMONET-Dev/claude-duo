@@ -65,13 +65,19 @@ pub fn prepare_worktrees(project: &Project, run: &Run) -> Result<()> {
 fn settings(config: &RunConfig) -> Value {
     // `submit` and `approve` run the checks inside one tool call.
     let timeout = (config.check_timeout_secs * 2 + 120) * 1000;
-    json!({
+    let mut settings = json!({
         "env": {
             "BASH_DEFAULT_TIMEOUT_MS": timeout.to_string(),
             "BASH_MAX_TIMEOUT_MS": timeout.to_string(),
         },
         "permissions": {"allow": ["Bash(claude-duo:*)", "PowerShell(claude-duo:*)"]},
-    })
+    });
+    // The user gave this consent to `start --accept-risk`; nobody is there to
+    // give it again in each session.
+    if config.permission_mode == "bypassPermissions" {
+        settings["skipDangerousModePermissionPrompt"] = json!(true);
+    }
+    settings
 }
 
 fn claude_args(project: &Project, run: &Run, slot: Slot) -> Vec<String> {

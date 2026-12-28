@@ -25,6 +25,13 @@ fn print_dev_root_notice(db: &HcomDb) {
 }
 
 pub fn cmd_update(_db: &HcomDb, args: &UpdateArgs, _ctx: Option<&CommandContext>) -> i32 {
+    if crate::duo::is_bundled() {
+        eprintln!(
+            "Error: this hcom is Claude Duo's engine and is updated with it: {}",
+            env!("CARGO_PKG_REPOSITORY")
+        );
+        return 1;
+    }
     println!("Checking for updates...");
     print_dev_root_notice(_db);
 

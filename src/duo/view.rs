@@ -42,27 +42,39 @@ pub struct Usage {
     pub cached: u64,
 }
 
-/// Tokens of each agent's current session, from its transcript.
+/// Tokens each agent has used in the run. Counts come from the transcripts and
+/// are kept per session, so they add up when an agent gets a new one.
 pub fn usage(project: &Project, store: &Store, run: &Run) -> Result<[Usage; 2]> {
     let mut all: [Usage; 2] = Default::default();
     let db = project.hcom_db()?;
     for slot in Slot::BOTH {
+        let prefix = format!("usage:{}:{}:", run.id, slot.key());
         let name = store.agent(&run.id, slot)?.instance;
-        let path = db.get_transcript_path(&name).ok().flatten();
-        let session = path.and_then(|path| {
-            crate::commands::transcript::get_transcript(&path, "claude", 1, false, None, false)
-                .ok()?
-                .usage
-        });
-        if let Some(session) = session {
-            all[slot as usize] = Usage {
-                output: session.tokens.output,
-                input: session.tokens.input + session.tokens.cache_write,
-                cached: session.tokens.cache_read,
-            };
+        if let Some(path) = db.get_transcript_path(&name).ok().flatten()
+            && let Ok(transcript) =
+                crate::commands::transcript::get_transcript(&path, "claude", 1, false, None, false)
+            && let Some(session) = transcript.usage
+        {
+            let t = session.tokens;
+            let counts = [t.output, t.input + t.cache_write, t.cache_read];
+            store.kv_set(&format!("{prefix}{path}"), &serde_json::to_string(&counts)?)?;
+        }
+        for value in store.kv_with_prefix(&prefix)? {
+            let [output, input, cached]: [u64; 3] = serde_json::from_str(&value)?;
+            let total = &mut all[slot as usize];
+            total.output += output;
+            total.input += input;
+            total.cached += cached;
         }
     }
     Ok(all)
+}
+
+/// Count what the sessions have used before they are closed.
+pub fn record_usage(project: &Project, store: &Store, run: &Run) {
+    if let Err(error) = usage(project, store, run) {
+        crate::log::log_warn("duo", "usage", &format!("{error:#}"));
+    }
 }
 
 struct Session {

@@ -14,6 +14,9 @@ use super::supervisor::Supervisor;
 use super::{accounts, git, prompts, session, view};
 use crate::shared::SenderKind;
 
+/// Bump the second number when merging a new hcom from upstream.
+const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), " (engine: hcom 0.7.32)");
+
 const HELP: &str = "Claude Duo: two Claude Code accounts, one objective.
 
 Set up once:
@@ -59,7 +62,7 @@ const AGENT_HELP: &str = "Commands for the two agents. Long text: after --, --fi
   finish -- how                 Sign off the final result";
 
 #[derive(Parser)]
-#[command(name = "claude-duo", version, disable_help_subcommand = true, override_help = HELP)]
+#[command(name = "claude-duo", version = VERSION, disable_help_subcommand = true, override_help = HELP)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -128,9 +131,13 @@ struct Start {
     /// Seconds each check may take
     #[arg(long, default_value_t = 1200)]
     check_timeout: u64,
-    /// Claude Code permission mode: auto, acceptEdits, dontAsk, manual or bypassPermissions
-    #[arg(long, default_value = "auto")]
+    /// Claude Code permission mode
+    #[arg(long, default_value = "auto",
+          value_parser = ["auto", "acceptEdits", "dontAsk", "manual", "bypassPermissions"])]
     permission_mode: String,
+    /// Needed with bypassPermissions: the agents will run any command, with your user's access, unasked
+    #[arg(long)]
+    accept_risk: bool,
     /// Model for both agents
     #[arg(long)]
     model: Option<String>,
@@ -583,7 +590,11 @@ fn user_command(command: Command) -> Result<i32> {
         Command::Stop => {
             let project = here()?;
             let (store, run) = current(&project)?;
-            ensure!(run.status != RunStatus::Done, "the run is already done");
+            if run.status == RunStatus::Done {
+                session::kill(&project, "all")?;
+                println!("The run was already done; its sessions are closed.");
+                return Ok(0);
+            }
             super::halt(
                 &project,
                 &store,
@@ -653,6 +664,10 @@ fn start(options: Start) -> Result<i32> {
     ensure!(
         !objective.is_empty(),
         "say what they have to achieve: claude-duo start \"...\""
+    );
+    ensure!(
+        options.permission_mode != "bypassPermissions" || options.accept_risk,
+        "with bypassPermissions both agents run any command without asking, unattended and with your user's access. Use it only in a container or VM you can throw away, and confirm with --accept-risk"
     );
     let cwd = std::env::current_dir()?;
     let mut created = false;
@@ -805,6 +820,7 @@ fn supervise(project: &Project, store: &Store, run: &Run, quiet: bool) -> Result
     let run = store.run(&run.id)?;
     match status {
         RunStatus::Done => {
+            view::record_usage(project, store, &run);
             session::kill(project, "all")?;
             println!(
                 "\nDone. The result is on {}.\n  claude-duo report   what they decided and did\n  claude-duo merge    bring it into your current branch",
@@ -921,6 +937,7 @@ fn clean() -> Result<()> {
         "the run is {}; stop it first",
         run.status.as_str()
     );
+    session::kill(&project, "all")?;
     let mut trees = vec![project.main_tree()];
     for slot in Slot::BOTH {
         let tree = project.worktree(slot);

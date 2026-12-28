@@ -280,6 +280,7 @@ impl<'a> Supervisor<'a> {
         let watch = &mut self.watch[slot as usize];
         watch.restarts += 1;
         watch.last_action = now;
+        super::view::record_usage(self.project, &self.store, run);
         session::kill(self.project, kill)?;
         if let Err(error) = session::revive(self.project, &self.store, run, slot) {
             self.say(&format!("could not start agent {slot}: {error:#}"))?;

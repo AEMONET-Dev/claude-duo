@@ -56,6 +56,19 @@ impl Script {
         self.done.lock().unwrap().insert(what.into())
     }
 
+    fn last_shown(&self) -> String {
+        let seen = self.seen.lock().unwrap();
+        let tail = seen.iter().skip(seen.len().saturating_sub(8));
+        tail.map(|(slot, text)| {
+            let skip = text.chars().count().saturating_sub(700);
+            format!(
+                "[{slot}] …{}\n",
+                text.chars().skip(skip).collect::<String>()
+            )
+        })
+        .collect()
+    }
+
     fn respond(&self, request: &RecordedRequest) -> Reply {
         if request.method.eq_ignore_ascii_case("HEAD") {
             return Reply::Empty(200);
@@ -197,10 +210,17 @@ EOF"#
     )
 }
 
+fn mock(script: &Arc<Script>) -> MockHttp {
+    let script = script.clone();
+    MockHttp::start(move |request| script.respond(request)).unwrap()
+}
+
 struct Case {
     h: Hcom,
     repo: PathBuf,
     home: PathBuf,
+    /// Run as if from inside another AI tool or CI.
+    nested: bool,
 }
 
 impl Case {
@@ -225,7 +245,12 @@ impl Case {
             }});
             std::fs::write(dir.join("settings.json"), settings.to_string()).unwrap();
         }
-        let case = Case { h, repo, home };
+        let case = Case {
+            h,
+            repo,
+            home,
+            nested: false,
+        };
         case.git(&["init", "-q", "-b", "trunk"]);
         case.git(&["config", "user.name", "Test"]);
         case.git(&["config", "user.email", "test@example.invalid"]);
@@ -252,8 +277,39 @@ impl Case {
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     }
 
+    /// Wait until the run's status satisfies `ready`.
+    fn wait_for(&self, what: &str, script: &Script, ready: impl Fn(&Value) -> bool) -> Value {
+        let deadline = Instant::now() + Duration::from_secs(90);
+        loop {
+            let status = self.status().unwrap_or_default();
+            if ready(&status) {
+                return status;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}\n{status:#}\n{}",
+                script.last_shown()
+            );
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
+    fn run(&self, args: &[&str]) -> String {
+        let out = self.duo(args).output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        assert!(
+            out.status.success(),
+            "claude-duo {args:?}: {text}{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        text
+    }
+
     fn duo(&self, args: &[&str]) -> Command {
-        let mut command = self.h.external_cmd(env!("CARGO_BIN_EXE_claude-duo"));
+        // Set to try an installed copy, e.g. a release build.
+        let program = std::env::var_os("CLAUDE_DUO_TEST_BIN")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_claude-duo").into());
+        let mut command = self.h.external_cmd(program);
         command
             .args(args)
             .current_dir(&self.repo)
@@ -264,6 +320,9 @@ impl Case {
             .env("CLAUDE_DUO_HOME", &self.home)
             .env("ANTHROPIC_AUTH_TOKEN", POISON)
             .stdin(Stdio::null());
+        if self.nested {
+            command.env("CI", "1");
+        }
         command
     }
 
@@ -284,10 +343,7 @@ impl Drop for Case {
 fn two_accounts_build_an_objective_and_survive_a_crash() {
     let script = Arc::new(Script::default());
     script.hold_b.store(true, Ordering::SeqCst);
-    let mock = {
-        let script = script.clone();
-        MockHttp::start(move |request| script.respond(request)).unwrap()
-    };
+    let mock = mock(&script);
     let case = Case::new(mock.port());
 
     let ready = case.duo(&["doctor"]).output().unwrap();
@@ -317,27 +373,10 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
     let output = || std::fs::read_to_string(&log_path).unwrap_or_default();
     let explain = || {
         format!(
-            "--- output\n{}\n--- status\n{:#}\n--- last shown\n{:#?}",
+            "--- output\n{}\n--- status\n{:#}\n--- last shown\n{}",
             output(),
             case.status().unwrap_or_default(),
-            script
-                .seen
-                .lock()
-                .unwrap()
-                .iter()
-                .rev()
-                .take(8)
-                .map(|(s, t)| (
-                    *s,
-                    t.chars()
-                        .rev()
-                        .take(700)
-                        .collect::<String>()
-                        .chars()
-                        .rev()
-                        .collect::<String>()
-                ))
-                .collect::<Vec<_>>()
+            script.last_shown()
         )
     };
 
@@ -450,4 +489,109 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
     );
     assert_eq!(case.git(&["worktree", "list"]).lines().count(), 1);
     println!("{}", output());
+}
+
+/// Started from inside another tool, where hcom rebuilds the environment from
+/// the user's shell profile, and with the supervisor in the background.
+#[test]
+#[ignore = "requires the pinned real Claude Code binary"]
+fn a_paused_run_carries_on_with_what_the_user_said_meanwhile() {
+    let script = Arc::new(Script::default());
+    script.hold_b.store(true, Ordering::SeqCst);
+    let mock = mock(&script);
+    let mut case = Case::new(mock.port());
+    // The profile signs every shell in with one and the same token.
+    let home = case.h.root_path().join("home");
+    for profile in [".bashrc", ".bash_profile", ".profile"] {
+        let line = format!("export ANTHROPIC_AUTH_TOKEN={POISON}\n");
+        std::fs::write(home.join(profile), line).unwrap();
+    }
+    case.nested = true;
+    // From nothing: not even a repository.
+    case.repo = case.h.root_path().join("brand new");
+    std::fs::create_dir_all(&case.repo).unwrap();
+    std::fs::write(
+        home.join(".gitconfig"),
+        "[user]\n\tname = Test\n\temail = test@example.invalid\n",
+    )
+    .unwrap();
+    let refused = case.duo(&["start", "x"]).output().unwrap();
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("--init"));
+    case.run(&[
+        "start",
+        "Create T1.txt and T2.txt",
+        "--init",
+        "--detach",
+        "--check",
+        "git --version",
+        "--model",
+        MODEL,
+        "--permission-mode",
+        "dontAsk",
+        "--",
+        "--allowedTools",
+        "Bash,Write",
+    ]);
+
+    // Pause in the middle of the work.
+    let status = case.wait_for("B to start working", &script, |_| {
+        script.b_is_held.load(Ordering::SeqCst)
+    });
+    let pids: Vec<i64> = (0..2)
+        .filter_map(|i| status["agents"][i]["pid"].as_i64())
+        .collect();
+    assert_eq!(pids.len(), 2, "{status:#}");
+    case.run(&["pause"]);
+    script.hold_b.store(false, Ordering::SeqCst);
+    assert_eq!(case.status().unwrap()["status"], "paused");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while pids.iter().any(|pid| case.h.process_group_alive(*pid)) {
+        assert!(Instant::now() < deadline, "an agent outlived the pause");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(
+        !case
+            .duo(&["start", "another"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    case.run(&["tell", "--", "Prefer plain ASCII."]);
+
+    case.run(&["resume", "--detach"]);
+    let status = case.wait_for("the end", &script, |s| s["status"] == "done");
+    assert_eq!(status["tasks"].as_array().unwrap().len(), 2, "{status:#}");
+    for agent in status["agents"].as_array().unwrap() {
+        assert!(
+            agent["tokens"]["output"].as_u64().unwrap() > 0,
+            "{status:#}"
+        );
+    }
+    // Nothing is left running, whether or not the supervisor got there first.
+    case.run(&["stop"]);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let pids: Vec<i64> = (0..2)
+        .filter_map(|i| status["agents"][i]["pid"].as_i64())
+        .collect();
+    while pids.iter().any(|pid| case.h.process_group_alive(*pid)) {
+        assert!(Instant::now() < deadline, "an agent outlived the run");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let seen = script.seen.lock().unwrap().clone();
+    for slot in ['a', 'b'] {
+        assert!(
+            seen.iter()
+                .any(|(s, t)| *s == slot && t.contains("Prefer plain ASCII.")),
+            "{slot} never heard the user"
+        );
+    }
+    for request in mock.requests() {
+        assert!(
+            !request
+                .header("authorization")
+                .unwrap_or_default()
+                .contains(POISON)
+        );
+    }
 }

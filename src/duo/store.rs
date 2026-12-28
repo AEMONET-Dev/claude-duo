@@ -768,6 +768,15 @@ impl Store {
             .optional()?)
     }
 
+    /// Values of the keys that start with `prefix`.
+    pub fn kv_with_prefix(&self, prefix: &str) -> Result<Vec<String>> {
+        let mut query = self
+            .conn
+            .prepare("SELECT value FROM kv WHERE substr(key, 1, length(?1)) = ?1")?;
+        let rows = query.query_map([prefix], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn kv_set(&self, key: &str, value: &str) -> Result<()> {
         self.conn.execute(
             "INSERT INTO kv (key, value) VALUES (?1, ?2)

@@ -14,7 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use sha2::{Digest, Sha256};
 
 use super::git;
@@ -53,7 +53,13 @@ impl Project {
             cwd,
             &["rev-parse", "--path-format=absolute", "--git-common-dir"],
         )
-        .with_context(|| format!("{} is not inside a git repository", cwd.display()))?;
+        .map_err(|error| {
+            if format!("{error:#}").contains("not a git repository") {
+                anyhow::anyhow!("{} is not inside a git repository", cwd.display())
+            } else {
+                error
+            }
+        })?;
         let common = canonical(Path::new(&common));
         let bare = git::run(&common, &["rev-parse", "--is-bare-repository"])? == "true";
         let repo = if bare {

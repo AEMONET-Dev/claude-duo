@@ -106,6 +106,12 @@ pub fn guard_tool(
     )
 }
 
+/// Whether this executable was installed as part of Claude Duo.
+pub fn is_bundled() -> bool {
+    let name = format!("claude-duo{}", std::env::consts::EXE_SUFFIX);
+    session::engine_binary().is_ok_and(|engine| engine.with_file_name(name).is_file())
+}
+
 /// Shared context to add when an agent's session starts or is compacted.
 pub fn session_context(instance: &str) -> Option<String> {
     let project = Project::from_hcom_dir()?;
@@ -152,6 +158,7 @@ fn halt(
             &format!("run {}: {reason}", status.as_str()),
         )
     })?;
+    view::record_usage(project, store, run);
     session::kill(project, "all")
 }
 
