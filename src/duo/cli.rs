@@ -702,10 +702,10 @@ fn start(options: Start) -> Result<i32> {
     }
     let project = Project::locate(&cwd)?;
     let pair = accounts::check_pair(options.same_account)?;
-    let Some(lock) = project.try_lock("supervisor")? else {
+    let store = project.store()?;
+    let Some(lock) = supervisor_lock(&project, &store)? else {
         bail!("another Claude Duo is supervising this repository; see `claude-duo status`");
     };
-    let store = project.store()?;
     if let Some(run) = store.latest_run()?
         && matches!(run.status, RunStatus::Active | RunStatus::Paused)
     {
@@ -790,6 +790,22 @@ fn start(options: Start) -> Result<i32> {
     go(&project, &store, &run, options.limits.detach)
 }
 
+/// The right to supervise. A supervisor whose run was just paused or stopped
+/// takes a moment to notice and leave; wait for that one only.
+fn supervisor_lock(project: &Project, store: &Store) -> Result<Option<std::fs::File>> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    loop {
+        let lock = project.try_lock("supervisor")?;
+        let working = store
+            .latest_run()?
+            .is_some_and(|run| run.status == RunStatus::Active);
+        if lock.is_some() || working || std::time::Instant::now() >= deadline {
+            return Ok(lock);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
 fn go(project: &Project, store: &Store, run: &Run, detach: bool) -> Result<i32> {
     if !detach {
         return supervise(project, store, run, false);
@@ -862,9 +878,10 @@ fn resume(limits: Limits) -> Result<i32> {
     let project = here()?;
     let (store, run) = current(&project)?;
     ensure!(run.status != RunStatus::Done, "the run is already done");
-    let Some(lock) = project.try_lock("supervisor")? else {
+    let Some(lock) = supervisor_lock(&project, &store)? else {
         bail!("the run is already supervised; see `claude-duo watch`");
     };
+    let run = store.run(&run.id)?;
     let mut config = run.config.clone();
     if let Some(hours) = limits.max_hours {
         config.max_hours = hours;
