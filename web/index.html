@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Claude Duo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Dos agentes de Claude Code, cada uno con su cuenta, acuerdan un plan, se reparten el trabajo y se revisan el código. Terminan cuando los dos firman el mismo commit.">
+<meta property="og:title" content="Pon dos Claude a trabajar. Ninguno aprueba lo suyo.">
+<meta property="og:description" content="Dos agentes de Claude Code acuerdan un plan, se reparten el trabajo y se revisan el código. Código abierto.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd60a' d='M0 0h21v21H0z'/%3E%3Cpath fill='%232e9bff' d='M11 11h21v21H11z'/%3E%3Cpath fill='%232e820a' d='M11 11h10v10H11z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/alegreya-sans-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Dos tintas. A es amarilla, B es azul; el verde es lo que sale al imprimir una
+   sobre otra (multiply) y se reserva para lo que han acordado los dos. */
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:900;font-display:swap;src:url(fonts/alegreya-sans-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:"Red Hat Mono";font-weight:300 700;font-display:swap;src:url(fonts/red-hat-mono-latin-wght-normal.woff2) format("woff2")}
+
+:root{
+  color-scheme:light;
+  --a:#ffd60a; --b:#2e9bff; --ab:#2e820a; --paper:#fff; --ink:#000;
+  --edge:clamp(1.25rem,4.5vw,4.5rem);
+  --mono:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.25rem/1.45 "Alegreya Sans","Gill Sans",Candara,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,dl,dd,pre{margin:0;padding:0}
+ol{list-style:none}
+h1,h2{font-weight:900;letter-spacing:-.022em;text-wrap:balance}
+h2{font-size:clamp(2.4rem,5.4vw,4.75rem);line-height:.98}
+h3{font-size:1.65rem;font-weight:900;line-height:1.1;letter-spacing:-.01em}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:.18em}
+a:hover{text-decoration-thickness:4px}
+code,pre{font-family:var(--mono);font-size:.8em}
+code{white-space:nowrap}
+pre{font-size:.95rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+
+.top{display:flex;align-items:center;gap:1.75rem;padding:1.4rem var(--edge)}
+.name{display:flex;align-items:center;gap:.65rem;margin-right:auto;font-weight:900;font-size:1.5rem;letter-spacing:-.01em;text-decoration:none}
+.name svg{width:1.75rem;height:1.75rem}
+.top a:not(.name){font-weight:700;padding-block:.6rem}
+
+.button{display:inline-block;padding:.8rem 1.5rem .9rem;border:3px solid var(--ink);font-weight:700;font-size:1.3rem;line-height:1.2;text-decoration:none}
+.button.solid{background:var(--ink);color:var(--paper)}
+.button:hover{background:var(--a);color:var(--ink)}
+.button.solid:hover{background:var(--b);color:var(--ink)}
+
+/* Portada */
+.intro{padding:clamp(1.25rem,3.4vh,3rem) var(--edge) 0}
+h1{font-size:clamp(2.85rem,8vw,8.5rem);line-height:.94}
+.pitch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.6rem 4rem;margin-top:clamp(1.25rem,2.4vw,2.2rem)}
+.pitch p{flex:1 1 24rem;max-width:41rem;font-size:clamp(1.25rem,1.6vw,1.5rem);line-height:1.38}
+.actions{display:flex;flex-wrap:wrap;gap:.9rem}
+
+/* Las cintas: una ejecución de principio a fin */
+.run{margin-top:clamp(2rem,5vh,3.5rem)}
+.run svg{display:block;width:100%;overflow:visible;isolation:isolate}
+.run path{fill:none;mix-blend-mode:multiply}
+.run text{font-weight:900;fill:var(--ink)}
+.run text.both{fill:#fff}
+.inkA{stroke:var(--a)} .inkB{stroke:var(--b)}
+.wide{max-width:1920px;margin-inline:auto;stroke-width:72;font-size:30px;animation:across 1.9s cubic-bezier(.45,.05,.3,1) both}
+.tall{display:none!important}
+@keyframes across{from{clip-path:inset(-10px 100% -10px -100vw)}to{clip-path:inset(-10px -100vw -10px -100vw)}}
+@keyframes down{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.phases{display:grid;grid-template-columns:repeat(5,1fr);max-width:1920px;margin:1.4rem auto 0}
+.phases li{padding:0 1.5rem 0 var(--edge)}
+.phases li+li{padding-left:1.5rem}
+.phases li:last-child{padding-right:var(--edge)}
+.phases p{margin-top:.35rem;font-size:1.15rem;line-height:1.36}
+
+section{padding:clamp(5rem,11vw,9.5rem) var(--edge) 0}
+.lead{max-width:38rem;margin-top:1.3rem;font-size:1.4rem;line-height:1.4}
+
+/* La coma: cada relevo pisa al anterior y deja una esquina verde */
+.relay{display:grid;grid-template-columns:repeat(12,1fr);max-width:1400px;margin:clamp(2.5rem,5vw,4rem) auto 0;isolation:isolate}
+.relay li{mix-blend-mode:multiply;padding:2rem clamp(1.4rem,3vw,2.75rem) 5rem}
+.relay li+li{margin-top:-3rem;padding-top:5rem}
+.relay .a{grid-column:1/8;background:var(--a)}
+.relay .b{grid-column:6/13;background:var(--b)}
+.relay .a+.a{margin-top:0;padding-top:0}
+.relay .a:has(+.a){padding-bottom:2.6rem}
+.relay li:has(+.both){padding-bottom:2.4rem}
+.relay p{margin-top:.4rem;max-width:34rem}
+.relay pre{margin-top:1rem}
+.relay b{font-weight:700}
+.relay .both{grid-column:1/13;background:var(--ab);color:#fff;mix-blend-mode:normal;margin-top:0;padding-block:2.4rem 2.8rem;display:flex;flex-wrap:wrap;gap:1.2rem 4rem;justify-content:space-between}
+.relay .both h3{font-size:clamp(1.9rem,3.6vw,3rem);max-width:15ch}
+.small{max-width:44rem;margin-top:1.4rem;font-size:1.05rem}
+.relay+.small{max-width:1400px;margin-inline:auto}
+
+/* Preguntas */
+.ask{display:grid;grid-template-columns:5fr 7fr;gap:3rem clamp(2rem,6vw,6rem)}
+.ask h2{align-self:start;position:sticky;top:2rem}
+dt{font-weight:900;font-size:1.65rem;line-height:1.15;letter-spacing:-.01em}
+dd{margin-top:.4rem;max-width:36rem}
+dd+dt{margin-top:2.3rem}
+
+/* Instalar */
+.install{margin-top:clamp(5rem,11vw,9.5rem);padding-block:clamp(4rem,8vw,7rem);background:var(--ab);color:#fff}
+.install .button{border-color:#fff}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:2rem 4rem}
+.os{display:flex;border:3px solid #fff}
+.os button{min-height:44px;padding:.5rem 1.15rem .6rem;border:0;background:none;color:#fff;font:700 1.15rem/1.2 "Alegreya Sans",sans-serif;cursor:pointer}
+.os button[aria-pressed=true]{background:#fff;color:#000}
+.os button:focus-visible{outline-offset:-7px}
+.steps{margin-top:clamp(2.5rem,5vw,4rem);counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:5fr 7fr;gap:1rem clamp(2rem,6vw,6rem);padding-bottom:2.6rem}
+.steps h3::before{content:counter(s) ". "}
+.steps p{margin-top:.4rem;max-width:27rem}
+.cmd{align-self:start;display:flex;align-items:stretch;background:#fff;color:#000}
+.cmd pre{flex:1;padding:1.1rem 1.25rem}
+.cmd button{flex:none;width:6.2rem;border:0;border-left:3px solid var(--ab);background:#fff;color:#000;font:700 1.1rem "Alegreya Sans",sans-serif;cursor:pointer}
+.cmd button:hover{background:var(--a)}
+.cmd button.ok{background:var(--b)}
+.cmd button:focus-visible{outline-offset:-6px}
+[data-os=win] .nix,[data-os=nix] .win{display:none}
+.end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.6rem 4rem;margin-top:1rem}
+.end p{flex:1 1 24rem;max-width:42rem;font-size:1.15rem}
+
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem 4rem;padding:2.5rem var(--edge) 3rem;font-size:1.1rem}
+footer p{max-width:40rem}
+footer nav{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem}
+
+@media(max-width:900px){
+  .wide{display:none!important}
+  .run{display:grid;grid-template-columns:7rem 1fr;gap:0 1.25rem;padding-inline:var(--edge)}
+  .run .tall{display:block!important;height:50rem;width:7rem;stroke-width:32;font-size:17px;animation:down 1.9s cubic-bezier(.45,.05,.3,1) both}
+  .phases{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(5,10rem);margin:0}
+  .phases li,.phases li+li{padding:0;align-self:center}
+  .ask,.steps li{grid-template-columns:minmax(0,1fr)}
+  .ask h2{position:static}
+  .relay .a{grid-column:1/12} .relay .b{grid-column:2/13}
+}
+@media(max-width:520px){
+  body{font-size:1.18rem}
+  .top{gap:1rem}
+  .name{font-size:1.3rem;gap:.5rem;white-space:nowrap}
+  .actions,.actions .button{width:100%;text-align:center}
+  pre{font-size:.86rem}
+  .relay li{padding-inline:1.15rem}
+  .cmd{flex-direction:column}
+  .cmd button{width:auto;min-height:44px;border-left:0;border-top:3px solid var(--ab)}
+  .os{width:100%} .os button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.run svg.wide,.run svg.tall{animation:none}}
+</style>
+</head>
+<body data-os="nix">
+
+<header class="top">
+  <a class="name" href="#inicio">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffd60a" d="M0 0h21v21H0z"/><path fill="#2e9bff" d="M11 11h21v21H11z"/><path fill="#2e820a" d="M11 11h10v10H11z"/></svg>
+    Claude Duo
+  </a>
+  <a href="#instalar">Instalar</a>
+  <a href="https://github.com/leofdezzz/claude-duo">GitHub</a>
+</header>
+
+<main id="inicio">
+  <div class="intro">
+    <h1>Pon dos Claude a trabajar. Ninguno aprueba lo suyo.</h1>
+    <div class="pitch">
+      <p>Escribes un objetivo. Dos agentes de Claude Code, cada uno con su cuenta, acuerdan un plan, se reparten las tareas y se revisan el código. Terminan cuando los dos firman el mismo commit.</p>
+      <div class="actions">
+        <a class="button solid" href="#instalar">Instalar</a>
+        <a class="button" href="https://github.com/leofdezzz/claude-duo">Ver en GitHub</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="run">
+    <svg class="wide" viewBox="0 0 1440 300" role="img" aria-label="Dos cintas, una amarilla y una azul. Van separadas, se juntan en el plan, se separan para trabajar, se cruzan en la revisión y terminan fundidas en una sola cinta verde: el commit que firman los dos.">
+      <path class="inkA" d="M-2000 54H230C330 54 310 150 400 150H464C554 150 534 54 634 54H820C980 54 1010 246 1130 246C1220 246 1190 150 1280 150H3440"/>
+      <path class="inkB" d="M-2000 246H230C330 246 310 150 400 150H464C554 150 534 246 634 246H820C980 246 1010 54 1130 54C1220 54 1190 150 1280 150H3440"/>
+      <text x="65" y="64">Cuenta A</text><text x="65" y="256">Cuenta B</text>
+      <text class="both" x="432" y="160" text-anchor="middle">el plan</text>
+      <text class="both" x="1345" y="160" text-anchor="middle">el commit</text>
+    </svg>
+    <svg class="tall" viewBox="0 0 112 800" role="img" aria-label="Dos cintas que se juntan en el plan, se cruzan en la revisión y terminan fundidas en una sola: el commit que firman los dos.">
+      <path class="inkA" d="M22 0V125C22 185 56 170 56 215V265C56 310 22 295 22 355V465C22 550 90 570 90 635C90 685 56 675 56 725V800"/>
+      <path class="inkB" d="M90 0V125C90 185 56 170 56 215V265C56 310 90 295 90 355V465C90 550 22 570 22 635C22 685 56 675 56 725V800"/>
+      <text x="22" y="28" text-anchor="middle">A</text><text x="90" y="28" text-anchor="middle">B</text>
+    </svg>
+    <ol class="phases">
+      <li><h3>Analizan</h3><p>Cada uno estudia tu repositorio sin ver lo que piensa el otro.</p></li>
+      <li><h3>Debaten</h3><p>Uno propone un plan. El otro lo aprueba o contesta con otro.</p></li>
+      <li><h3>Programan</h3><p>Se reparten las tareas y cada uno trabaja en su propia copia.</p></li>
+      <li><h3>Se revisan</h3><p>Cada uno prueba el código del otro. Sin su visto bueno, no entra.</p></li>
+      <li><h3>Firman</h3><p>Los dos comprueban el resultado y firman el mismo commit.</p></li>
+    </ol>
+  </div>
+
+  <section>
+    <h2>El café con leche que rompió un CSV</h2>
+    <p class="lead">El objetivo era «Añade exportación a CSV a los informes, con tests». Esto pasó con la primera tarea.</p>
+    <ol class="relay">
+      <li class="a"><h3>A escribe la exportación</h3><p>Con su test, que pasa.</p><pre>.map((fila) =&gt; fila.join(','))</pre></li>
+      <li class="a"><h3>A intenta aprobarse</h3><p>Claude Duo no le deja. Es una regla del programa, no una instrucción que el modelo pueda olvidar.</p><pre>$ claude-duo approve T1 -- 'lo he escrito yo y está bien'
+Error: you cannot review your own work: B has to review T1</pre></li>
+      <li class="b"><h3>B prueba con «Café, leche»</h3><p>La coma del nombre parte el producto en dos columnas. B devuelve la tarea y dice qué falta.</p><pre>producto,unidades
+Café, leche,3</pre></li>
+      <li class="a"><h3>A lo corrige</h3><p>Pone comillas a los campos con comas y añade el test que faltaba.</p><pre>producto,unidades
+"Café, leche",3</pre></li>
+      <li class="b"><h3>B lo vuelve a probar y aprueba</h3><p>«La coma ya no rompe la fila.» Ahora sí, la tarea se integra.</p><pre>B    approved and merged T1</pre></li>
+      <li class="both"><h3>Al final, dos firmas</h3><pre>A    signed off the result: el CSV sale completo
+B    signed off the result: tests y CSV revisados</pre></li>
+    </ol>
+    <p class="small">Es una ejecución de demostración: Claude Duo, los dos procesos de Claude Code, git y los tests son reales; las respuestas del modelo están escritas de antemano.</p>
+  </section>
+
+  <section class="ask">
+    <h2>Antes de dejarlos solos</h2>
+    <dl>
+      <dt>¿Tocan mi rama?</dt>
+      <dd>No. El resultado espera en una rama aparte hasta que ejecutas <code>claude-duo merge</code>, y nada se sube a ningún servidor.</dd>
+      <dt>¿Y si no se ponen de acuerdo?</dt>
+      <dd>Todo tiene un tope: cuatro planes por debate y tres rondas por revisión. Después se decide con una regla fija y el desacuerdo queda por escrito.</dd>
+      <dt>¿Puedo intervenir?</dt>
+      <dd>Cuando quieras. <code>watch</code> enseña lo que hacen, <code>tell</code> les dice algo a los dos y <code>pause</code> los para.</dd>
+      <dt>¿Cuánto gastan?</dt>
+      <dd>Cada agente consume el límite de su cuenta. Se paran a las 8 horas de trabajo o a las 40 tareas, y puedes fijar un máximo de tokens.</dd>
+      <dt>¿Qué pasa con mis cuentas?</dt>
+      <dd>Cada una inicia sesión en su propia carpeta. Claude Duo no lee ni copia credenciales y tu Claude Code de siempre no cambia. Usa cuentas que tengas derecho a usar y revisa que las condiciones de Anthropic permiten tu caso.</dd>
+    </dl>
+  </section>
+
+  <section class="install" id="instalar">
+    <div class="head">
+      <h2>Instálalo y dales un objetivo</h2>
+      <div class="os" role="group" aria-label="Sistema operativo">
+        <button type="button" data-set="nix" aria-pressed="true">Linux, macOS, WSL2</button>
+        <button type="button" data-set="win" aria-pressed="false">Windows</button>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>
+        <div><h3>Compílalo</h3><p>Necesitas <a href="https://code.claude.com/docs/en/setup">Claude Code</a>, git y <a href="https://rustup.rs">Rust</a> 1.89 o posterior.<span class="win"> También <a href="https://git-scm.com/download/win">Git para Windows</a>.</span> La última línea vale para esta terminal; añade esa carpeta a tu <code>PATH</code> para las siguientes.</p></div>
+        <div class="cmd nix"><pre>git clone https://github.com/leofdezzz/claude-duo
+cd claude-duo
+cargo install --locked --path . --root ~/.claude-duo
+export PATH="$HOME/.claude-duo/bin:$PATH"</pre></div>
+        <div class="cmd win"><pre>git clone https://github.com/leofdezzz/claude-duo
+cd claude-duo
+cargo install --locked --path . --root "$env:USERPROFILE\.claude-duo"
+$env:Path += ";$env:USERPROFILE\.claude-duo\bin"</pre></div>
+      </li>
+      <li>
+        <div><h3>Conecta las dos cuentas</h3><p>Solo la primera vez. Para la segunda, usa una ventana privada del navegador. <code>doctor</code> comprueba que todo está listo.</p></div>
+        <div class="cmd"><pre>claude-duo login a
+claude-duo login b
+claude-duo doctor</pre></div>
+      </li>
+      <li>
+        <div><h3>Dales un objetivo</h3><p>Desde la carpeta de tu repositorio.</p></div>
+        <div class="cmd"><pre>claude-duo start "Añade exportación a CSV a los informes, con tests"</pre></div>
+      </li>
+    </ol>
+    <div class="end">
+      <p>Es la versión 0.1 y aún no hay instalador. Está probada en Linux y Windows con un modelo simulado; falta probarla con dos cuentas reales, en macOS y en WSL2. Si la pruebas, cuenta en GitHub cómo te fue.</p>
+      <a class="button solid" href="https://github.com/leofdezzz/claude-duo">Ver en GitHub</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Claude Duo es un fork de <a href="https://github.com/aannoo/hcom">hcom</a>, de aannoo, con licencia MIT. No es un producto de Anthropic ni está afiliado a ella.</p>
+  <nav aria-label="Documentación">
+    <a href="https://github.com/leofdezzz/claude-duo#readme">Guía de uso</a>
+    <a href="https://github.com/leofdezzz/claude-duo/blob/main/docs/ARQUITECTURA.md">Arquitectura</a>
+    <a href="https://github.com/leofdezzz/claude-duo/blob/main/SECURITY.md">Seguridad</a>
+    <a href="https://github.com/leofdezzz/claude-duo/issues">Incidencias</a>
+  </nav>
+</footer>
+
+<script>
+{
+  const buttons = [...document.querySelectorAll('.os button')];
+  const setOs = (os) => {
+    document.body.dataset.os = os;
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.set === os));
+  };
+  for (const b of buttons) b.addEventListener('click', () => setOs(b.dataset.set));
+  if (/Windows/.test(navigator.userAgent)) setOs('win');
+
+  for (const box of document.querySelectorAll('.cmd')) {
+    const pre = box.querySelector('pre');
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copiar' });
+    button.setAttribute('aria-live', 'polite');
+    let timer;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        button.textContent = 'Copiado';
+        button.classList.add('ok');
+      } catch {
+        // Sin permiso para el portapapeles: se deja seleccionado para copiarlo a mano.
+        getSelection().selectAllChildren(pre);
+        button.textContent = 'Usa Ctrl+C';
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = 'Copiar'; button.classList.remove('ok'); }, 2000);
+    });
+    box.append(button);
+  }
+}
+</script>
+</body>
+</html>
