@@ -80,11 +80,15 @@ fn settings(config: &RunConfig) -> Value {
     settings
 }
 
-fn claude_args(project: &Project, run: &Run, slot: Slot) -> Vec<String> {
+fn claude_args(project: &Project, run: &Run, slot: Slot) -> Result<Vec<String>> {
+    // In a file, because npm's launcher on Windows is a batch script, and
+    // those cut the command line at the first line break.
+    let prompt = project.dir.join(format!("prompt-{}.md", slot.key()));
+    std::fs::write(&prompt, prompts::system_prompt(project, slot))?;
     let config = &run.config;
     let mut args = vec![
-        "--append-system-prompt".to_string(),
-        prompts::system_prompt(project, slot),
+        "--append-system-prompt-file".to_string(),
+        prompt.to_string_lossy().into_owned(),
         "--settings".to_string(),
         settings(config).to_string(),
         "--permission-mode".to_string(),
@@ -98,7 +102,7 @@ fn claude_args(project: &Project, run: &Run, slot: Slot) -> Vec<String> {
         args.extend(["--model".to_string(), model.clone()]);
     }
     args.extend(config.claude_args.iter().cloned());
-    args
+    Ok(args)
 }
 
 fn run_json(mut command: Command, what: &str) -> Result<Value> {
@@ -130,7 +134,7 @@ pub fn launch(project: &Project, store: &Store, run: &Run, slot: Slot) -> Result
         args.extend(["--terminal", &run.config.terminal]);
     }
     args.extend(["--hcom-prompt", prompts::FIRST_PROMPT]);
-    let extra = claude_args(project, run, slot);
+    let extra = claude_args(project, run, slot)?;
     args.extend(extra.iter().map(String::as_str));
     let mut command = hcom(project, &args)?;
     accounts::apply_env(&mut command, slot)?;

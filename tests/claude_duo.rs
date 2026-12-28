@@ -304,11 +304,26 @@ impl Case {
             }
             assert!(
                 Instant::now() < deadline,
-                "timed out waiting for {what}\n{status:#}\n{}",
-                script.last_shown()
+                "timed out waiting for {what}\n{status:#}\n{}{}",
+                script.last_shown(),
+                self.screens()
             );
             std::thread::sleep(Duration::from_millis(200));
         }
+    }
+
+    /// What the agents' terminals show, for failures before the first turn.
+    fn screens(&self) -> String {
+        ["a", "b"]
+            .iter()
+            .map(|slot| {
+                let out = output(self.duo(&["screen", slot]));
+                format!(
+                    "--- screen {slot}\n{}\n",
+                    String::from_utf8_lossy(&out.stdout)
+                )
+            })
+            .collect()
     }
 
     fn run(&self, args: &[&str]) -> String {
@@ -391,10 +406,11 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
     let printed = || std::fs::read_to_string(&log_path).unwrap_or_default();
     let explain = || {
         format!(
-            "--- output\n{}\n--- status\n{:#}\n--- last shown\n{}",
+            "--- output\n{}\n--- status\n{:#}\n--- last shown\n{}{}",
             printed(),
             case.status().unwrap_or_default(),
-            script.last_shown()
+            script.last_shown(),
+            case.screens()
         )
     };
 

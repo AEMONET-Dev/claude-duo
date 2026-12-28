@@ -208,9 +208,16 @@ impl<'a> Supervisor<'a> {
             Health::Blocked => {
                 if !self.watch[index].told_blocked {
                     self.watch[index].told_blocked = true;
-                    let detail = row.map(|r| r.status_detail).unwrap_or_default();
+                    let (context, detail) = row
+                        .map(|r| (r.status_context, r.status_detail))
+                        .unwrap_or_default();
+                    let what = if context == "launch_blocked" {
+                        "is stopped at a startup screen".to_string()
+                    } else {
+                        format!("waits for a permission: {detail}")
+                    };
                     self.say(&format!(
-                        "agent {slot} waits for a permission: {detail}. See it with `claude-duo screen {}`",
+                        "agent {slot} {what}. See it with `claude-duo screen {}`",
                         slot.key()
                     ))?;
                 }
