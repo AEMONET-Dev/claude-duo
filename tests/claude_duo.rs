@@ -215,6 +215,23 @@ fn mock(script: &Arc<Script>) -> MockHttp {
     MockHttp::start(move |request| script.respond(request)).unwrap()
 }
 
+/// Like `Command::output`, but a command that hangs, or that leaves its output
+/// open in some background process, fails the test.
+fn output(mut command: Command) -> std::process::Output {
+    let what = format!("{:?}", command.get_args().collect::<Vec<_>>());
+    let child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let (done, result) = std::sync::mpsc::channel();
+    std::thread::spawn(move || done.send(child.wait_with_output()));
+    result
+        .recv_timeout(Duration::from_secs(90))
+        .unwrap_or_else(|_| panic!("claude-duo {what} did not return"))
+        .unwrap()
+}
+
 struct Case {
     h: Hcom,
     repo: PathBuf,
@@ -295,7 +312,7 @@ impl Case {
     }
 
     fn run(&self, args: &[&str]) -> String {
-        let out = self.duo(args).output().unwrap();
+        let out = output(self.duo(args));
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         assert!(
             out.status.success(),
@@ -327,14 +344,15 @@ impl Case {
     }
 
     fn status(&self) -> Option<Value> {
-        let out = self.duo(&["status", "--json"]).output().unwrap();
+        let out = output(self.duo(&["status", "--json"]));
         serde_json::from_slice(&out.stdout).ok()
     }
 }
 
 impl Drop for Case {
     fn drop(&mut self) {
-        let _ = self.duo(&["stop"]).output();
+        let mut stop = self.duo(&["stop"]);
+        let _ = stop.stdout(Stdio::null()).stderr(Stdio::null()).status();
     }
 }
 
@@ -346,7 +364,7 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
     let mock = mock(&script);
     let case = Case::new(mock.port());
 
-    let ready = case.duo(&["doctor"]).output().unwrap();
+    let ready = output(case.duo(&["doctor"]));
     let ready = String::from_utf8_lossy(&ready.stdout).into_owned();
     assert!(ready.contains("two separate sign-ins"), "{ready}");
 
@@ -370,11 +388,11 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
         .stderr(log)
         .spawn()
         .unwrap();
-    let output = || std::fs::read_to_string(&log_path).unwrap_or_default();
+    let printed = || std::fs::read_to_string(&log_path).unwrap_or_default();
     let explain = || {
         format!(
             "--- output\n{}\n--- status\n{:#}\n--- last shown\n{}",
-            output(),
+            printed(),
             case.status().unwrap_or_default(),
             script.last_shown()
         )
@@ -426,7 +444,7 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
         merges.contains("Reviewed-by: B") && merges.contains("Reviewed-by: A"),
         "{merges}"
     );
-    assert!(output().contains("resumed agent B"), "{}", explain());
+    assert!(printed().contains("resumed agent B"), "{}", explain());
 
     // Each account spoke only for itself, and the shell's token for nobody.
     for request in mock.requests() {
@@ -472,23 +490,23 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
 
     // The user's checkout changes only when the user says so.
     assert!(!case.repo.join("T1.txt").exists());
-    let merge = case.duo(&["merge"]).output().unwrap();
+    let merge = output(case.duo(&["merge"]));
     assert!(
         merge.status.success(),
         "{}",
         String::from_utf8_lossy(&merge.stderr)
     );
     assert!(case.repo.join("T1.txt").exists());
-    let report = case.duo(&["report"]).output().unwrap();
+    let report = output(case.duo(&["report"]));
     assert!(String::from_utf8_lossy(&report.stdout).contains("reviewed by"));
-    let clean = case.duo(&["clean"]).output().unwrap();
+    let clean = output(case.duo(&["clean"]));
     assert!(
         clean.status.success(),
         "{}",
         String::from_utf8_lossy(&clean.stderr)
     );
     assert_eq!(case.git(&["worktree", "list"]).lines().count(), 1);
-    println!("{}", output());
+    println!("{}", printed());
 }
 
 /// Started from inside another tool, where hcom rebuilds the environment from
@@ -515,7 +533,7 @@ fn a_paused_run_carries_on_with_what_the_user_said_meanwhile() {
         "[user]\n\tname = Test\n\temail = test@example.invalid\n",
     )
     .unwrap();
-    let refused = case.duo(&["start", "x"]).output().unwrap();
+    let refused = output(case.duo(&["start", "x"]));
     assert!(String::from_utf8_lossy(&refused.stderr).contains("--init"));
     case.run(&[
         "start",
@@ -549,14 +567,7 @@ fn a_paused_run_carries_on_with_what_the_user_said_meanwhile() {
         assert!(Instant::now() < deadline, "an agent outlived the pause");
         std::thread::sleep(Duration::from_millis(100));
     }
-    assert!(
-        !case
-            .duo(&["start", "another"])
-            .output()
-            .unwrap()
-            .status
-            .success()
-    );
+    assert!(!output(case.duo(&["start", "another"])).status.success());
     case.run(&["tell", "--", "Prefer plain ASCII."]);
 
     case.run(&["resume", "--detach"]);

@@ -19,6 +19,7 @@ mod ops;
 mod project;
 mod prompts;
 mod session;
+mod stdio;
 mod store;
 mod supervisor;
 mod view;
@@ -37,6 +38,7 @@ pub fn is_managed() -> bool {
 /// Scope this process to the state of the repository it is run in, before
 /// anything reads the environment. Agents already carry theirs.
 pub fn enter() {
+    stdio::keep_private();
     if std::env::var_os("HCOM_DIR").is_some_and(|dir| Project::owning(dir.as_ref()).is_some()) {
         return;
     }
