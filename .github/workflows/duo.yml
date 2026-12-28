@@ -37,7 +37,7 @@ jobs:
           node-version: 26.15.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Protocol, git and checks
-        run: cargo test --locked --bin hcom duo::
+        run: "cargo test --locked --bin hcom duo::"
       - name: Install the pinned Claude Code (Unix)
         if: runner.os != 'Windows'
         run: |
