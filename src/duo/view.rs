@@ -1,0 +1,277 @@
+//! Status for people (text) and for other programs (JSON).
+
+use anyhow::Result;
+use serde_json::{Value, json};
+
+use super::engine;
+use super::project::Project;
+use super::prompts;
+use super::store::*;
+use super::{accounts, git};
+
+pub fn log_line(entry: &LogEntry) -> String {
+    let time = chrono::DateTime::from_timestamp(entry.at as i64, 0)
+        .map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%H:%M:%S")
+                .to_string()
+        })
+        .unwrap_or_default();
+    let who = match entry.author.as_str() {
+        "a" => "A",
+        "b" => "B",
+        other => other,
+    };
+    let text = if entry.kind == "chat" {
+        format!("says: {}", entry.text)
+    } else if entry.kind == "note" {
+        format!("noted: {}", entry.text)
+    } else {
+        entry.text.clone()
+    };
+    format!(
+        "{time}  {who:<4} {}",
+        text.replace('\n', "\n                ")
+    )
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Usage {
+    pub output: u64,
+    pub input: u64,
+    pub cached: u64,
+}
+
+/// Tokens of each agent's current session, from its transcript.
+pub fn usage(project: &Project, store: &Store, run: &Run) -> Result<[Usage; 2]> {
+    let mut all: [Usage; 2] = Default::default();
+    let db = project.hcom_db()?;
+    for slot in Slot::BOTH {
+        let name = store.agent(&run.id, slot)?.instance;
+        let path = db.get_transcript_path(&name).ok().flatten();
+        let session = path.and_then(|path| {
+            crate::commands::transcript::get_transcript(&path, "claude", 1, false, None, false)
+                .ok()?
+                .usage
+        });
+        if let Some(session) = session {
+            all[slot as usize] = Usage {
+                output: session.tokens.output,
+                input: session.tokens.input + session.tokens.cache_write,
+                cached: session.tokens.cache_read,
+            };
+        }
+    }
+    Ok(all)
+}
+
+struct Session {
+    state: String,
+    context: String,
+    pid: Option<i64>,
+}
+
+fn session(project: &Project, name: &str) -> Session {
+    let row = project
+        .hcom_db()
+        .ok()
+        .and_then(|db| db.get_instance_full(name).ok().flatten());
+    match row {
+        Some(row) => Session {
+            state: row.status,
+            context: row.status_context,
+            pid: row.pid,
+        },
+        None => Session {
+            state: "offline".into(),
+            context: String::new(),
+            pid: None,
+        },
+    }
+}
+
+pub fn status_json(project: &Project, store: &Store, run: &Run) -> Result<Value> {
+    let usage = usage(project, store, run)?;
+    let mut agents = Vec::new();
+    for slot in Slot::BOTH {
+        let agent = store.agent(&run.id, slot)?;
+        let session = session(project, &agent.instance);
+        agents.push(json!({
+            "slot": slot.key(),
+            "instance": agent.instance,
+            "state": session.state,
+            "context": session.context,
+            "pid": session.pid,
+            "duty": engine::duty(store, run, slot)?.key(),
+            "restarts": agent.restarts,
+            "signed_off": agent.finish_sha.as_deref() == Some(&run.head_sha),
+            "tokens": {
+                "output": usage[slot as usize].output,
+                "input": usage[slot as usize].input,
+                "cached": usage[slot as usize].cached,
+            },
+        }));
+    }
+    let tasks: Vec<Value> = store
+        .tasks(&run.id)?
+        .iter()
+        .map(|t| {
+            json!({
+                "id": t.id, "title": t.title, "status": t.status.as_str(),
+                "difficulty": t.difficulty, "deps": t.deps, "files": t.files,
+                "owner": t.owner.map(Slot::key), "reviewer": t.reviewed_by.map(Slot::key),
+                "rounds": t.rounds, "summary": t.summary, "note": t.note,
+            })
+        })
+        .collect();
+    let log: Vec<Value> = store
+        .log_since(&run.id, 0)?
+        .iter()
+        .rev()
+        .take(50)
+        .rev()
+        .map(
+            |e| json!({"id": e.id, "at": e.at, "author": e.author, "kind": e.kind, "text": e.text}),
+        )
+        .collect();
+    Ok(json!({
+        "run": run.id,
+        "objective": run.objective,
+        "phase": run.phase.as_str(),
+        "status": run.status.as_str(),
+        "note": run.status_note,
+        "repo": project.repo,
+        "branch": run.branch(),
+        "base": run.base_sha,
+        "head": run.head_sha,
+        "checks": run.config.checks,
+        "agents": agents,
+        "tasks": tasks,
+        "log": log,
+    }))
+}
+
+pub fn status_text(project: &Project, store: &Store, run: &Run) -> Result<String> {
+    let mut out = format!(
+        "Run {}  {} / {}{}\n{}\n\n",
+        run.id,
+        run.status.as_str(),
+        run.phase.as_str(),
+        if run.status_note.is_empty() {
+            String::new()
+        } else {
+            format!("  ({})", run.status_note)
+        },
+        run.objective
+    );
+    let usage = usage(project, store, run)?;
+    for slot in Slot::BOTH {
+        let agent = store.agent(&run.id, slot)?;
+        let state = session(project, &agent.instance).state;
+        out.push_str(&format!(
+            "{slot}  {state:<10} {:<40} {:>7} tokens out\n",
+            format!("{:?}", engine::duty(store, run, slot)?),
+            usage[slot as usize].output
+        ));
+    }
+    let board = prompts::board(store, run)?;
+    if !board.is_empty() {
+        out.push('\n');
+        out.push_str(&board);
+    }
+    out.push('\n');
+    let log = store.log_since(&run.id, 0)?;
+    for entry in log.iter().skip(log.len().saturating_sub(8)) {
+        out.push_str(&log_line(entry));
+        out.push('\n');
+    }
+    Ok(out)
+}
+
+/// Print what is ready and what is missing. Returns whether all is well.
+pub fn doctor(project: Option<&Project>) -> bool {
+    let mut ok = true;
+    let mut line = |good: bool, what: &str, detail: String| {
+        ok &= good;
+        println!("{} {what}: {detail}", if good { "ok  " } else { "FAIL" });
+    };
+    match git::run(std::path::Path::new("."), &["--version"]) {
+        Ok(version) => line(true, "git", version),
+        Err(e) => line(false, "git", format!("{e:#}")),
+    }
+    match accounts::claude_binary() {
+        Ok(path) => {
+            line(true, "claude", path);
+            for slot in Slot::BOTH {
+                let dir = accounts::config_dir(slot)
+                    .ok()
+                    .flatten()
+                    .map_or("default sign-in".into(), |d| d.display().to_string());
+                match accounts::identity(slot) {
+                    Ok(id) if id.signed_in => line(
+                        true,
+                        &format!("account {slot}"),
+                        format!("{} ({dir})", id.label),
+                    ),
+                    Ok(_) => line(
+                        false,
+                        &format!("account {slot}"),
+                        format!("not signed in; run: claude-duo login {}", slot.key()),
+                    ),
+                    Err(e) => line(false, &format!("account {slot}"), format!("{e:#}")),
+                }
+            }
+            match accounts::check_pair(false) {
+                Ok(_) => line(true, "accounts", "two separate sign-ins".into()),
+                Err(e) => line(false, "accounts", format!("{e:#}")),
+            }
+        }
+        Err(e) => line(false, "claude", format!("{e:#}")),
+    }
+    for var in accounts::SHARED_AUTH_VARS {
+        if std::env::var_os(var).is_some() {
+            println!(
+                "note {var} is set; Claude Duo ignores it so that each agent uses its own account"
+            );
+        }
+    }
+    match project {
+        Some(project) => {
+            line(true, "repository", project.repo.display().to_string());
+            let identity = git::run(&project.repo, &["config", "user.email"]);
+            line(
+                identity.is_ok(),
+                "git identity",
+                identity.unwrap_or_else(|_| {
+                    "missing; run: git config --global user.email / user.name".into()
+                }),
+            );
+            if git::run(&project.repo, &["config", "--type=bool", "commit.gpgsign"])
+                .is_ok_and(|v| v == "true")
+            {
+                println!(
+                    "note commit.gpgsign is on: the agents' commits stall if your key asks for a passphrase"
+                );
+            }
+            let mut config = RunConfig::default();
+            super::session::default_checks(project, &mut config);
+            println!(
+                "note checks found: {}",
+                if config.checks.is_empty() {
+                    "none; the agents will have to agree on them, or pass --check".into()
+                } else {
+                    config.checks.join(" ; ")
+                }
+            );
+            let wsl = std::fs::read_to_string("/proc/version")
+                .is_ok_and(|v| v.to_ascii_lowercase().contains("microsoft"));
+            if wsl && project.repo.starts_with("/mnt") {
+                println!(
+                    "note the repository is on a Windows drive; git is much faster under your WSL home"
+                );
+            }
+        }
+        None => println!("note not inside a git repository"),
+    }
+    ok
+}

@@ -525,6 +525,9 @@ pub fn get_bootstrap(
     tool: &str,
 ) -> String {
     let config = crate::config::HcomConfig::load(Some(&hcom_ctx.raw_env));
+    if let Some(context) = crate::duo::session_context(instance_name) {
+        return context;
+    }
     let excluded = parse_excluded_parts(&config.bootstrap_exclude).unwrap_or_default();
     render_bootstrap_with_exclusions(
         db,

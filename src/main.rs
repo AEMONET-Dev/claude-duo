@@ -18,6 +18,7 @@ mod config;
 pub mod core;
 mod db;
 mod delivery;
+mod duo;
 pub mod hooks;
 pub mod identity;
 mod instance_binding;
@@ -51,6 +52,13 @@ use std::panic;
 use std::str::FromStr;
 
 fn main() -> Result<()> {
+    let is_duo = std::env::args().nth(1).as_deref() == Some("duo");
+    if is_duo {
+        duo::enter();
+    } else if std::env::args().nth(1).as_deref() == Some("pty") {
+        duo::scrub_shared_auth();
+    }
+
     // Hooks of an agent nested under an hcom-launched one must not act as it.
     // Runs first: every later env reader should see only the child's view.
     let nested = std::env::args()
@@ -91,6 +99,11 @@ fn main() -> Result<()> {
         };
         log::log_error("native", "panic", &format!("{} at {}", message, location));
     }));
+
+    if is_duo {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(duo::main(&args));
+    }
 
     // Dispatch via router (replaces manual MainAction matching)
     router::dispatch()

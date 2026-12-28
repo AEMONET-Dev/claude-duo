@@ -17,6 +17,10 @@ redundant_homepage = "allow"
 name = "hcom"
 path = "src/main.rs"
 
+[[bin]]
+name = "claude-duo"
+path = "src/bin/claude-duo.rs"
+
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 vt100 = { package = "atuin-vt100", version = "=0.19.2" }

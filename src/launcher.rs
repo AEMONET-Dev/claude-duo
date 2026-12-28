@@ -962,6 +962,7 @@ fn create_runner_script_windows(
 
     // Resolve binary directories for minimal PATH environments.
     let mut path_dirs: Vec<String> = Vec::new();
+    path_dirs.extend(crate::duo::bin_dir());
     if let Ok(dev_root) = std::env::var("HCOM_DEV_ROOT")
         && let Some(bin) = crate::shared::dev_root_binary(Path::new(&dev_root))
         && let Some(dir) = bin.parent()
@@ -1173,6 +1174,7 @@ pub fn create_runner_script(
     let mut path_dirs: Vec<String> = Vec::new();
 
     // Dev mode: prepend the worktree's Cargo output dir
+    path_dirs.extend(crate::duo::bin_dir());
     if let Ok(dev_root) = std::env::var("HCOM_DEV_ROOT")
         && let Some(bin) = crate::shared::dev_root_binary(Path::new(&dev_root))
         && let Some(dir) = bin.parent()

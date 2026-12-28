@@ -836,6 +836,11 @@ fn ambiguous_bare_word_error(db: &HcomDb, targets: &[String], word: &str) -> Opt
 ///
 /// Returns exit code (0 = success, 1 = error).
 pub fn cmd_send(db: &HcomDb, args: &SendArgs, ctx: Option<&CommandContext>) -> i32 {
+    if let Some(reason) = crate::duo::refuse_send() {
+        eprintln!("Error: {reason}");
+        return 1;
+    }
+
     // ── Resolve --from name ──
     let from_name = args.sender_name();
 

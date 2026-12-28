@@ -1616,6 +1616,15 @@ fn handle_pretooluse(
 
     common::update_tool_status(db, instance_name, "claude", tool_name, tool_input);
 
+    if let Some(reason) = crate::duo::guard_tool(db, instance_name, payload) {
+        let deny = serde_json::json!({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }});
+        return (0, deny.to_string());
+    }
+
     if !is_shell_tool(tool_name) {
         return (0, String::new());
     }
