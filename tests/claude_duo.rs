@@ -58,7 +58,7 @@ impl Script {
 
     fn last_shown(&self) -> String {
         let seen = self.seen.lock().unwrap();
-        let tail = seen.iter().skip(seen.len().saturating_sub(8));
+        let tail = seen.iter().skip(seen.len().saturating_sub(30));
         tail.map(|(slot, text)| {
             let skip = text.chars().count().saturating_sub(700);
             format!(
@@ -145,7 +145,7 @@ impl Script {
         if shown.contains("[duo] no edits in the analysis phase") {
             return run(analysis);
         }
-        if shown.contains("is not in your worktree") {
+        if shown.contains("intruder.txt") {
             return run("claude-duo next");
         }
         if shown.contains("you draft plan") {
@@ -170,7 +170,14 @@ impl Script {
                 }
                 return None;
             }
-            if self.once(&format!("{slot}:foreign")) {
+            // Until refused, because the crash can swallow an attempt.
+            let refused = self
+                .seen
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(s, text)| *s == slot && text.contains("is not in your worktree"));
+            if !refused {
                 // The peer's worktree is next to one's own.
                 let other = if slot == 'a' { "b" } else { "a" };
                 let path = Path::new(tree).with_file_name(other).join("intruder.txt");
@@ -492,7 +499,14 @@ fn two_accounts_build_an_objective_and_survive_a_crash() {
         );
         assert!(
             shown("is not in your worktree"),
-            "{slot} was not kept out of the peer's tree"
+            "{slot} was not kept out of the peer's tree\n{}",
+            explain()
+        );
+    }
+    for (slot, text) in seen.iter().filter(|(_, t)| t.contains("intruder.txt")) {
+        assert!(
+            text.contains("is not in your worktree"),
+            "{slot} got into the peer's tree: {text}"
         );
     }
     let files = case.git(&["ls-tree", "-r", "--name-only", branch]);
