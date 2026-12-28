@@ -31,6 +31,19 @@ use crate::delivery::{EXIT_WAS_KILLED, ScreenState};
 use crate::integration_spec::ConsoleInput;
 use crate::log::{log_error, log_warn};
 
+/// Give the child this process's environment and nothing else.
+///
+/// On Windows, `CommandBuilder` starts from the environment stored in the
+/// registry wherever the two differ. That drops the PATH prepared by the
+/// runner script, and lets a stored `CLAUDE_CONFIG_DIR` or API key replace the
+/// ones chosen for this launch.
+fn use_own_env(cmd: &mut CommandBuilder) {
+    cmd.env_clear();
+    for (key, value) in std::env::vars_os() {
+        cmd.env(key, value);
+    }
+}
+
 /// True if `path` is a `.cmd`/`.bat` script (case-insensitive), which
 /// `CreateProcessW` cannot execute directly — only `cmd.exe /c` can run those.
 /// Covers npm-installed tool shims, which `terminal::which_bin` resolves to
@@ -129,6 +142,7 @@ impl Proxy {
             c.args(args);
             c
         };
+        use_own_env(&mut cmd);
         for (k, v) in &config.env_vars {
             cmd.env(k, v);
         }
@@ -1128,6 +1142,15 @@ mod tests {
     use portable_pty::{CommandBuilder, PtySize, native_pty_system};
     use std::io::{Read, Write};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_child_gets_the_environment_of_this_process() {
+        let mut cmd = CommandBuilder::new("cmd.exe");
+        cmd.env("ONLY_IN_THE_REGISTRY", "1");
+        super::use_own_env(&mut cmd);
+        assert_eq!(cmd.get_env("ONLY_IN_THE_REGISTRY"), None);
+        assert_eq!(cmd.get_env("PATH"), std::env::var_os("PATH").as_deref());
+    }
 
     /// Spawn `argv` under a ConPTY. Returns the master too: dropping it closes
     /// the ConPTY and kills the child, so tests must keep it alive while
