@@ -102,10 +102,10 @@ Pendiente: prueba con dos cuentas reales, publicación de la versión y página 
 
 | Plataforma | Estado |
 |---|---|
-| Linux | Todo lo anterior, ejecutado |
-| Windows | Compila (`x86_64-pc-windows-gnu`). La CI está preparada para ejecutar las pruebas, pero aún no ha corrido |
+| Linux | Todo lo anterior, en local y en la CI |
+| Windows | Todo lo anterior, en la CI (`windows-latest`); no se ha probado en un equipo de escritorio |
 | WSL2 | Usa la versión de Linux; no se ha probado en una máquina real |
-| macOS | Sin probar; preparado en la CI salvo la prueba de extremo a extremo |
+| macOS | Sin probar: GitHub no ha llegado a asignar una máquina. La CI no incluye ahí la prueba de extremo a extremo |
 
 El modelo simulado demuestra que el mecanismo funciona, no la calidad de lo que dos modelos reales acuerden. Eso hay que evaluarlo con cuentas de verdad.
 

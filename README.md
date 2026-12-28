@@ -8,7 +8,7 @@ claude-duo start "Añade exportación a CSV a los informes, con tests"
 
 Claude Duo es un fork de [hcom](https://github.com/aannoo/hcom), de aannoo, que aporta la mensajería y el control de sesiones. No es un producto de Anthropic ni está afiliado a ella.
 
-> **Estado: 0.1, sin publicar todavía.** Probado de extremo a extremo en Linux con dos procesos reales de Claude Code contra un modelo simulado. Aún falta probarlo con dos cuentas reales, y en macOS, Windows y WSL2. Detalle en [Qué está probado](docs/ARQUITECTURA.md#qué-está-probado).
+> **Estado: 0.1, sin publicar todavía.** Probado de extremo a extremo en Linux y Windows con dos procesos reales de Claude Code contra un modelo simulado. Aún falta probarlo con dos cuentas reales, y en macOS y WSL2. Detalle en [Qué está probado](docs/ARQUITECTURA.md#qué-está-probado).
 
 ## Instalación
 
