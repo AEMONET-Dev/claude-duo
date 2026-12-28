@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Claude Duo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Dos agentes de Claude Code, cada uno con su cuenta, acuerdan un plan, se reparten el trabajo y se revisan el código. Terminan cuando los dos firman el mismo commit.">
-<meta property="og:title" content="Pon dos Claude a trabajar. Ninguno aprueba lo suyo.">
-<meta property="og:description" content="Dos agentes de Claude Code acuerdan un plan, se reparten el trabajo y se revisan el código. Código abierto.">
+<meta name="description" content="Two Claude Code agents, each on its own account, agree on a plan, split the work and review each other’s code. They finish when both sign the same commit." data-t-content="description">
+<meta property="og:title" content="Put two Claudes to work. Neither approves its own.">
+<meta property="og:description" content="Two Claude Code agents agree on a plan, split the work and review each other’s code. Open source.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd60a' d='M0 0h21v21H0z'/%3E%3Cpath fill='%232e9bff' d='M11 11h21v21H11z'/%3E%3Cpath fill='%232e820a' d='M11 11h10v10H11z'/%3E%3C/svg%3E">
@@ -42,8 +42,10 @@ pre{font-size:.95rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywher
 
 .top{display:flex;align-items:center;gap:1.75rem;padding:1.4rem var(--edge)}
 .name{display:flex;align-items:center;gap:.65rem;margin-right:auto;font-weight:900;font-size:1.5rem;letter-spacing:-.01em;text-decoration:none}
-.name svg{width:1.75rem;height:1.75rem}
+.name svg{flex:none;width:1.75rem;height:1.75rem}
 .top a:not(.name){font-weight:700;padding-block:.6rem}
+.lang{min-height:44px;padding:.35rem .8rem .45rem;border:3px solid var(--ink);background:none;color:inherit;font:inherit;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
+.lang:hover{background:var(--a)}
 
 .button{display:inline-block;padding:.8rem 1.5rem .9rem;border:3px solid var(--ink);font-weight:700;font-size:1.3rem;line-height:1.2;text-decoration:none}
 .button.solid{background:var(--ink);color:var(--paper)}
@@ -148,99 +150,103 @@ footer nav{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem}
   .cmd button{width:auto;min-height:44px;border-left:0;border-top:3px solid var(--ab)}
   .os{width:100%} .os button{flex:1}
 }
+/* Junto al idioma no caben todos: los mismos enlaces están justo debajo, como botones */
+@media(max-width:440px){.top a[href*="github.com"]{display:none}}
+@media(max-width:365px){.top a[href="#install"]{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.run svg.wide,.run svg.tall{animation:none}}
 </style>
 </head>
 <body data-os="nix">
 
 <header class="top">
-  <a class="name" href="#inicio">
+  <a class="name" href="#top">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffd60a" d="M0 0h21v21H0z"/><path fill="#2e9bff" d="M11 11h21v21H11z"/><path fill="#2e820a" d="M11 11h10v10H11z"/></svg>
     Claude Duo
   </a>
-  <a href="#instalar">Instalar</a>
+  <a href="#install" data-t="install">Install</a>
   <a href="https://github.com/leofdezzz/claude-duo">GitHub</a>
+  <button class="lang" type="button" lang="es" hidden>Español</button>
 </header>
 
-<main id="inicio">
+<main id="top">
   <div class="intro">
-    <h1>Pon dos Claude a trabajar. Ninguno aprueba lo suyo.</h1>
+    <h1 data-t="h1">Put two Claudes to work. Neither approves its own.</h1>
     <div class="pitch">
-      <p>Escribes un objetivo. Dos agentes de Claude Code, cada uno con su cuenta, acuerdan un plan, se reparten las tareas y se revisan el código. Terminan cuando los dos firman el mismo commit.</p>
+      <p data-t="pitch">You write a goal. Two Claude Code agents, each on its own account, agree on a plan, split the tasks and review each other’s code. They finish when both sign the same commit.</p>
       <div class="actions">
-        <a class="button solid" href="#instalar">Instalar</a>
-        <a class="button" href="https://github.com/leofdezzz/claude-duo">Ver en GitHub</a>
+        <a class="button solid" href="#install" data-t="install">Install</a>
+        <a class="button" href="https://github.com/leofdezzz/claude-duo" data-t="github">View on GitHub</a>
       </div>
     </div>
   </div>
 
   <div class="run">
-    <svg class="wide" viewBox="0 0 1440 300" role="img" aria-label="Dos cintas, una amarilla y una azul. Van separadas, se juntan en el plan, se separan para trabajar, se cruzan en la revisión y terminan fundidas en una sola cinta verde: el commit que firman los dos.">
+    <svg class="wide" viewBox="0 0 1440 300" role="img" aria-label="Two ribbons, one yellow and one blue. They start apart, meet at the plan, separate to work, cross at the review and end up merged into a single green ribbon: the commit both of them sign." data-t-aria-label="wide">
       <path class="inkA" d="M-2000 54H230C330 54 310 150 400 150H464C554 150 534 54 634 54H820C980 54 1010 246 1130 246C1220 246 1190 150 1280 150H3440"/>
       <path class="inkB" d="M-2000 246H230C330 246 310 150 400 150H464C554 150 534 246 634 246H820C980 246 1010 54 1130 54C1220 54 1190 150 1280 150H3440"/>
-      <text x="65" y="64">Cuenta A</text><text x="65" y="256">Cuenta B</text>
-      <text class="both" x="432" y="160" text-anchor="middle">el plan</text>
-      <text class="both" x="1345" y="160" text-anchor="middle">el commit</text>
+      <text x="65" y="64" data-t="accountA">Account A</text><text x="65" y="256" data-t="accountB">Account B</text>
+      <text class="both" x="432" y="160" text-anchor="middle" data-t="plan">the plan</text>
+      <text class="both" x="1345" y="160" text-anchor="middle" data-t="commit">the commit</text>
     </svg>
-    <svg class="tall" viewBox="0 0 112 800" role="img" aria-label="Dos cintas que se juntan en el plan, se cruzan en la revisión y terminan fundidas en una sola: el commit que firman los dos.">
+    <svg class="tall" viewBox="0 0 112 800" role="img" aria-label="Two ribbons that meet at the plan, cross at the review and end up merged into one: the commit both of them sign." data-t-aria-label="tall">
       <path class="inkA" d="M22 0V125C22 185 56 170 56 215V265C56 310 22 295 22 355V465C22 550 90 570 90 635C90 685 56 675 56 725V800"/>
       <path class="inkB" d="M90 0V125C90 185 56 170 56 215V265C56 310 90 295 90 355V465C90 550 22 570 22 635C22 685 56 675 56 725V800"/>
       <text x="22" y="28" text-anchor="middle">A</text><text x="90" y="28" text-anchor="middle">B</text>
     </svg>
     <ol class="phases">
-      <li><h3>Analizan</h3><p>Cada uno estudia tu repositorio sin ver lo que piensa el otro.</p></li>
-      <li><h3>Debaten</h3><p>Uno propone un plan. El otro lo aprueba o contesta con otro.</p></li>
-      <li><h3>Programan</h3><p>Se reparten las tareas y cada uno trabaja en su propia copia.</p></li>
-      <li><h3>Se revisan</h3><p>Cada uno prueba el código del otro. Sin su visto bueno, no entra.</p></li>
-      <li><h3>Firman</h3><p>Los dos comprueban el resultado y firman el mismo commit.</p></li>
+      <li><h3 data-t="analyze">They analyze</h3><p data-t="analyzeP">Each one studies your repository without seeing what the other thinks.</p></li>
+      <li><h3 data-t="debate">They debate</h3><p data-t="debateP">One proposes a plan. The other approves it or answers with a different one.</p></li>
+      <li><h3 data-t="code">They code</h3><p data-t="codeP">They split the tasks and each one works in its own copy.</p></li>
+      <li><h3 data-t="review">They review</h3><p data-t="reviewP">Each one tests the other’s code. Nothing gets in without that approval.</p></li>
+      <li><h3 data-t="sign">They sign</h3><p data-t="signP">Both check the result and sign the same commit.</p></li>
     </ol>
   </div>
 
   <section>
-    <h2>El café con leche que rompió un CSV</h2>
-    <p class="lead">El objetivo era «Añade exportación a CSV a los informes, con tests». Esto pasó con la primera tarea.</p>
+    <h2 data-t="story">How “Coffee, milk” broke a CSV</h2>
+    <p class="lead" data-t="storyP">The goal was “Add CSV export to the reports, with tests”. This is what happened with the first task.</p>
     <ol class="relay">
-      <li class="a"><h3>A escribe la exportación</h3><p>Con su test, que pasa.</p><pre>.map((fila) =&gt; fila.join(','))</pre></li>
-      <li class="a"><h3>A intenta aprobarse</h3><p>Claude Duo no le deja. Es una regla del programa, no una instrucción que el modelo pueda olvidar.</p><pre>$ claude-duo approve T1 -- 'lo he escrito yo y está bien'
+      <li class="a"><h3 data-t="s1">A writes the export</h3><p data-t="s1P">With a test, which passes.</p><pre data-t="s1C">.map((row) =&gt; row.join(','))</pre></li>
+      <li class="a"><h3 data-t="s2">A tries to approve its own work</h3><p data-t="s2P">Claude Duo won’t let it. This is a rule in the program, not an instruction the model could forget.</p><pre data-t="s2C">$ claude-duo approve T1 -- 'I wrote it myself and it is fine'
 Error: you cannot review your own work: B has to review T1</pre></li>
-      <li class="b"><h3>B prueba con «Café, leche»</h3><p>La coma del nombre parte el producto en dos columnas. B devuelve la tarea y dice qué falta.</p><pre>producto,unidades
-Café, leche,3</pre></li>
-      <li class="a"><h3>A lo corrige</h3><p>Pone comillas a los campos con comas y añade el test que faltaba.</p><pre>producto,unidades
-"Café, leche",3</pre></li>
-      <li class="b"><h3>B lo vuelve a probar y aprueba</h3><p>«La coma ya no rompe la fila.» Ahora sí, la tarea se integra.</p><pre>B    approved and merged T1</pre></li>
-      <li class="both"><h3>Al final, dos firmas</h3><pre>A    signed off the result: el CSV sale completo
-B    signed off the result: tests y CSV revisados</pre></li>
+      <li class="b"><h3 data-t="s3">B tries “Coffee, milk”</h3><p data-t="s3P">The comma in the name splits the product into two columns. B sends the task back and says what is missing.</p><pre data-t="s3C">product,units
+Coffee, milk,3</pre></li>
+      <li class="a"><h3 data-t="s4">A fixes it</h3><p data-t="s4P">It quotes the fields that contain commas and adds the missing test.</p><pre data-t="s4C">product,units
+"Coffee, milk",3</pre></li>
+      <li class="b"><h3 data-t="s5">B tests it again and approves</h3><p data-t="s5P">“The comma no longer breaks the row.” Now the task gets merged.</p><pre>B    approved and merged T1</pre></li>
+      <li class="both"><h3 data-t="s6">In the end, two signatures</h3><pre data-t="s6C">A    signed off the result: the CSV comes out complete
+B    signed off the result: tests and CSV reviewed</pre></li>
     </ol>
-    <p class="small">Es una ejecución de demostración: Claude Duo, los dos procesos de Claude Code, git y los tests son reales; las respuestas del modelo están escritas de antemano.</p>
+    <p class="small" data-t="demo">This is a demo run: Claude Duo, the two Claude Code processes, git and the tests are real; the model’s replies were written in advance. The run was in Spanish and is translated here.</p>
   </section>
 
   <section class="ask">
-    <h2>Antes de dejarlos solos</h2>
+    <h2 data-t="ask">Before you leave them alone</h2>
     <dl>
-      <dt>¿Tocan mi rama?</dt>
-      <dd>No. El resultado espera en una rama aparte hasta que ejecutas <code>claude-duo merge</code>, y nada se sube a ningún servidor.</dd>
-      <dt>¿Y si no se ponen de acuerdo?</dt>
-      <dd>Todo tiene un tope: cuatro planes por debate y tres rondas por revisión. Después se decide con una regla fija y el desacuerdo queda por escrito.</dd>
-      <dt>¿Puedo intervenir?</dt>
-      <dd>Cuando quieras. <code>watch</code> enseña lo que hacen, <code>tell</code> les dice algo a los dos y <code>pause</code> los para.</dd>
-      <dt>¿Cuánto gastan?</dt>
-      <dd>Cada agente consume el límite de su cuenta. Se paran a las 8 horas de trabajo o a las 40 tareas, y puedes fijar un máximo de tokens.</dd>
-      <dt>¿Qué pasa con mis cuentas?</dt>
-      <dd>Cada una inicia sesión en su propia carpeta. Claude Duo no lee ni copia credenciales y tu Claude Code de siempre no cambia. Usa cuentas que tengas derecho a usar y revisa que las condiciones de Anthropic permiten tu caso.</dd>
+      <dt data-t="q1">Do they touch my branch?</dt>
+      <dd data-t="q1A">No. The result waits on a separate branch until you run <code>claude-duo merge</code>, and nothing is pushed to any server.</dd>
+      <dt data-t="q2">What if they can’t agree?</dt>
+      <dd data-t="q2A">Everything has a limit: four plans per debate and three rounds per review. After that a fixed rule decides, and the disagreement is put on record.</dd>
+      <dt data-t="q3">Can I step in?</dt>
+      <dd data-t="q3A">Whenever you like. <code>watch</code> shows what they are doing, <code>tell</code> sends a message to both and <code>pause</code> stops them.</dd>
+      <dt data-t="q4">How much do they use?</dt>
+      <dd data-t="q4A">Each agent uses up its own account’s limit. They stop after 8 hours of work or 40 tasks, and you can set a maximum number of tokens.</dd>
+      <dt data-t="q5">What happens with my accounts?</dt>
+      <dd data-t="q5A">Each one signs in inside its own folder. Claude Duo does not read or copy credentials, and your usual Claude Code stays as it is. Use accounts you are entitled to use, and check that Anthropic’s terms allow your case.</dd>
     </dl>
   </section>
 
-  <section class="install" id="instalar">
+  <section class="install" id="install">
     <div class="head">
-      <h2>Instálalo y dales un objetivo</h2>
-      <div class="os" role="group" aria-label="Sistema operativo">
+      <h2 data-t="setup">Install it and give them a goal</h2>
+      <div class="os" role="group" aria-label="Operating system" data-t-aria-label="os">
         <button type="button" data-set="nix" aria-pressed="true">Linux, macOS, WSL2</button>
         <button type="button" data-set="win" aria-pressed="false">Windows</button>
       </div>
     </div>
     <ol class="steps">
       <li>
-        <div><h3>Compílalo</h3><p>Necesitas <a href="https://code.claude.com/docs/en/setup">Claude Code</a>, git y <a href="https://rustup.rs">Rust</a> 1.89 o posterior.<span class="win"> También <a href="https://git-scm.com/download/win">Git para Windows</a>.</span> La última línea vale para esta terminal; añade esa carpeta a tu <code>PATH</code> para las siguientes.</p></div>
+        <div><h3 data-t="i1">Build it</h3><p data-t="i1P">You need <a href="https://code.claude.com/docs/en/setup">Claude Code</a>, git and <a href="https://rustup.rs">Rust</a> 1.89 or later.<span class="win"> Also <a href="https://git-scm.com/download/win">Git for Windows</a>.</span> The last line applies to this terminal only; add that folder to your <code>PATH</code> for future ones.</p></div>
         <div class="cmd nix"><pre>git clone https://github.com/leofdezzz/claude-duo
 cd claude-duo
 cargo install --locked --path . --root ~/.claude-duo
@@ -251,35 +257,139 @@ cargo install --locked --path . --root "$env:USERPROFILE\.claude-duo"
 $env:Path += ";$env:USERPROFILE\.claude-duo\bin"</pre></div>
       </li>
       <li>
-        <div><h3>Conecta las dos cuentas</h3><p>Solo la primera vez. Para la segunda, usa una ventana privada del navegador. <code>doctor</code> comprueba que todo está listo.</p></div>
+        <div><h3 data-t="i2">Connect both accounts</h3><p data-t="i2P">Only the first time. For the second account, use a private browser window. <code>doctor</code> checks that everything is ready.</p></div>
         <div class="cmd"><pre>claude-duo login a
 claude-duo login b
 claude-duo doctor</pre></div>
       </li>
       <li>
-        <div><h3>Dales un objetivo</h3><p>Desde la carpeta de tu repositorio.</p></div>
-        <div class="cmd"><pre>claude-duo start "Añade exportación a CSV a los informes, con tests"</pre></div>
+        <div><h3 data-t="i3">Give them a goal</h3><p data-t="i3P">From your repository’s folder.</p></div>
+        <div class="cmd"><pre data-t="i3C">claude-duo start "Add CSV export to the reports, with tests"</pre></div>
       </li>
     </ol>
     <div class="end">
-      <p>Es la versión 0.1 y aún no hay instalador. Está probada en Linux y Windows con un modelo simulado; falta probarla con dos cuentas reales, en macOS y en WSL2. Si la pruebas, cuenta en GitHub cómo te fue.</p>
-      <a class="button solid" href="https://github.com/leofdezzz/claude-duo">Ver en GitHub</a>
+      <p data-t="status">This is version 0.1 and there is no installer yet. It has been tested on Linux and Windows with a simulated model; it still has to be tested with two real accounts, on macOS and on WSL2. If you try it, tell us on GitHub how it went.</p>
+      <a class="button solid" href="https://github.com/leofdezzz/claude-duo" data-t="github">View on GitHub</a>
     </div>
   </section>
 </main>
 
 <footer>
-  <p>Claude Duo es un fork de <a href="https://github.com/aannoo/hcom">hcom</a>, de aannoo, con licencia MIT. No es un producto de Anthropic ni está afiliado a ella.</p>
-  <nav aria-label="Documentación">
-    <a href="https://github.com/leofdezzz/claude-duo#readme">Guía de uso</a>
-    <a href="https://github.com/leofdezzz/claude-duo/blob/main/docs/ARQUITECTURA.md">Arquitectura</a>
-    <a href="https://github.com/leofdezzz/claude-duo/blob/main/SECURITY.md">Seguridad</a>
-    <a href="https://github.com/leofdezzz/claude-duo/issues">Incidencias</a>
+  <p data-t="fork">Claude Duo is a fork of <a href="https://github.com/aannoo/hcom">hcom</a>, by aannoo, under the MIT license. It is not an Anthropic product and is not affiliated with Anthropic.</p>
+  <nav aria-label="Documentation" data-t-aria-label="docs">
+    <a href="https://github.com/leofdezzz/claude-duo#readme" data-t="guide">User guide (in Spanish)</a>
+    <a href="https://github.com/leofdezzz/claude-duo/blob/main/docs/ARQUITECTURA.md" data-t="arch">Architecture (in Spanish)</a>
+    <a href="https://github.com/leofdezzz/claude-duo/blob/main/SECURITY.md" data-t="security">Security</a>
+    <a href="https://github.com/leofdezzz/claude-duo/issues" data-t="issues">Issues</a>
   </nav>
 </footer>
 
 <script>
 {
+  // El inglés está en el HTML; aquí solo va el español. Cada clave es un data-t
+  // (contenido) o un data-t-<atributo>. Al cambiar un texto, cambia los dos.
+  const es = {
+    description: "Dos agentes de Claude Code, cada uno con su cuenta, acuerdan un plan, se reparten el trabajo y se revisan el código. Terminan cuando los dos firman el mismo commit.",
+    install: "Instalar",
+    github: "Ver en GitHub",
+    h1: "Pon dos Claude a trabajar. Ninguno aprueba lo suyo.",
+    pitch: "Escribes un objetivo. Dos agentes de Claude Code, cada uno con su cuenta, acuerdan un plan, se reparten las tareas y se revisan el código. Terminan cuando los dos firman el mismo commit.",
+    wide: "Dos cintas, una amarilla y una azul. Van separadas, se juntan en el plan, se separan para trabajar, se cruzan en la revisión y terminan fundidas en una sola cinta verde: el commit que firman los dos.",
+    tall: "Dos cintas que se juntan en el plan, se cruzan en la revisión y terminan fundidas en una sola: el commit que firman los dos.",
+    accountA: "Cuenta A",
+    accountB: "Cuenta B",
+    plan: "el plan",
+    commit: "el commit",
+    analyze: "Analizan",
+    analyzeP: "Cada uno estudia tu repositorio sin ver lo que piensa el otro.",
+    debate: "Debaten",
+    debateP: "Uno propone un plan. El otro lo aprueba o contesta con otro.",
+    code: "Programan",
+    codeP: "Se reparten las tareas y cada uno trabaja en su propia copia.",
+    review: "Se revisan",
+    reviewP: "Cada uno prueba el código del otro. Sin su visto bueno, no entra.",
+    sign: "Firman",
+    signP: "Los dos comprueban el resultado y firman el mismo commit.",
+    story: "El café con leche que rompió un CSV",
+    storyP: "El objetivo era «Añade exportación a CSV a los informes, con tests». Esto pasó con la primera tarea.",
+    s1: "A escribe la exportación",
+    s1P: "Con su test, que pasa.",
+    s1C: ".map((fila) =&gt; fila.join(','))",
+    s2: "A intenta aprobarse",
+    s2P: "Claude Duo no le deja. Es una regla del programa, no una instrucción que el modelo pueda olvidar.",
+    s2C: "$ claude-duo approve T1 -- 'lo he escrito yo y está bien'\nError: you cannot review your own work: B has to review T1",
+    s3: "B prueba con «Café, leche»",
+    s3P: "La coma del nombre parte el producto en dos columnas. B devuelve la tarea y dice qué falta.",
+    s3C: "producto,unidades\nCafé, leche,3",
+    s4: "A lo corrige",
+    s4P: "Pone comillas a los campos con comas y añade el test que faltaba.",
+    s4C: "producto,unidades\n\"Café, leche\",3",
+    s5: "B lo vuelve a probar y aprueba",
+    s5P: "«La coma ya no rompe la fila.» Ahora sí, la tarea se integra.",
+    s6: "Al final, dos firmas",
+    s6C: "A    signed off the result: el CSV sale completo\nB    signed off the result: tests y CSV revisados",
+    demo: "Es una ejecución de demostración: Claude Duo, los dos procesos de Claude Code, git y los tests son reales; las respuestas del modelo están escritas de antemano.",
+    ask: "Antes de dejarlos solos",
+    q1: "¿Tocan mi rama?",
+    q1A: "No. El resultado espera en una rama aparte hasta que ejecutas <code>claude-duo merge</code>, y nada se sube a ningún servidor.",
+    q2: "¿Y si no se ponen de acuerdo?",
+    q2A: "Todo tiene un tope: cuatro planes por debate y tres rondas por revisión. Después se decide con una regla fija y el desacuerdo queda por escrito.",
+    q3: "¿Puedo intervenir?",
+    q3A: "Cuando quieras. <code>watch</code> enseña lo que hacen, <code>tell</code> les dice algo a los dos y <code>pause</code> los para.",
+    q4: "¿Cuánto gastan?",
+    q4A: "Cada agente consume el límite de su cuenta. Se paran a las 8 horas de trabajo o a las 40 tareas, y puedes fijar un máximo de tokens.",
+    q5: "¿Qué pasa con mis cuentas?",
+    q5A: "Cada una inicia sesión en su propia carpeta. Claude Duo no lee ni copia credenciales y tu Claude Code de siempre no cambia. Usa cuentas que tengas derecho a usar y revisa que las condiciones de Anthropic permiten tu caso.",
+    setup: "Instálalo y dales un objetivo",
+    os: "Sistema operativo",
+    i1: "Compílalo",
+    i1P: "Necesitas <a href=\"https://code.claude.com/docs/en/setup\">Claude Code</a>, git y <a href=\"https://rustup.rs\">Rust</a> 1.89 o posterior.<span class=\"win\"> También <a href=\"https://git-scm.com/download/win\">Git para Windows</a>.</span> La última línea vale para esta terminal; añade esa carpeta a tu <code>PATH</code> para las siguientes.",
+    i2: "Conecta las dos cuentas",
+    i2P: "Solo la primera vez. Para la segunda, usa una ventana privada del navegador. <code>doctor</code> comprueba que todo está listo.",
+    i3: "Dales un objetivo",
+    i3P: "Desde la carpeta de tu repositorio.",
+    i3C: "claude-duo start \"Añade exportación a CSV a los informes, con tests\"",
+    status: "Es la versión 0.1 y aún no hay instalador. Está probada en Linux y Windows con un modelo simulado; falta probarla con dos cuentas reales, en macOS y en WSL2. Si la pruebas, cuenta en GitHub cómo te fue.",
+    fork: "Claude Duo es un fork de <a href=\"https://github.com/aannoo/hcom\">hcom</a>, de aannoo, con licencia MIT. No es un producto de Anthropic ni está afiliado a ella.",
+    docs: "Documentación",
+    guide: "Guía de uso",
+    arch: "Arquitectura",
+    security: "Seguridad",
+    issues: "Incidencias",
+    copy: "Copiar",
+    copied: "Copiado",
+    manual: "Usa Ctrl+C",
+  };
+  const en = { copy: 'Copy', copied: 'Copied', manual: 'Use Ctrl+C' };
+  const slots = [];
+  for (const el of document.querySelectorAll('[data-t]')) {
+    en[el.dataset.t] = el.innerHTML;
+    slots.push((text) => { el.innerHTML = text[el.dataset.t]; });
+  }
+  for (const name of ['content', 'aria-label']) {
+    for (const el of document.querySelectorAll(`[data-t-${name}]`)) {
+      const key = el.getAttribute(`data-t-${name}`);
+      en[key] = el.getAttribute(name);
+      slots.push((text) => el.setAttribute(name, text[key]));
+    }
+  }
+
+  let text = en;
+  const toggle = document.querySelector('.lang');
+  const setLang = (lang) => {
+    text = lang === 'es' ? es : en;
+    document.documentElement.lang = lang;
+    for (const fill of slots) fill(text);
+    toggle.lang = lang === 'es' ? 'en' : 'es';
+    toggle.textContent = lang === 'es' ? 'English' : 'Español';
+  };
+
+  // Inglés salvo que se pida otra cosa: ?lang=es en el enlace o la última elección.
+  let saved;
+  try { saved = localStorage.getItem('lang'); } catch {}
+  if ((new URLSearchParams(location.search).get('lang') ?? saved) === 'es') setLang('es');
+  toggle.hidden = false;
+
   const buttons = [...document.querySelectorAll('.os button')];
   const setOs = (os) => {
     document.body.dataset.os = os;
@@ -290,24 +400,35 @@ claude-duo doctor</pre></div>
 
   for (const box of document.querySelectorAll('.cmd')) {
     const pre = box.querySelector('pre');
-    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copiar' });
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: text.copy });
     button.setAttribute('aria-live', 'polite');
     let timer;
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(pre.textContent);
-        button.textContent = 'Copiado';
+        button.textContent = text.copied;
         button.classList.add('ok');
       } catch {
         // Sin permiso para el portapapeles: se deja seleccionado para copiarlo a mano.
         getSelection().selectAllChildren(pre);
-        button.textContent = 'Usa Ctrl+C';
+        button.textContent = text.manual;
       }
       clearTimeout(timer);
-      timer = setTimeout(() => { button.textContent = 'Copiar'; button.classList.remove('ok'); }, 2000);
+      timer = setTimeout(() => { button.textContent = text.copy; button.classList.remove('ok'); }, 2000);
     });
+    slots.push(() => { button.textContent = text.copy; });
     box.append(button);
   }
+
+  toggle.addEventListener('click', () => {
+    const lang = toggle.lang;
+    setLang(lang);
+    try { localStorage.setItem('lang', lang); } catch {}
+    const url = new URL(location.href);
+    if (lang === 'es') url.searchParams.set('lang', 'es');
+    else url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  });
 }
 </script>
 </body>
