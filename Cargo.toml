@@ -1,12 +1,13 @@
 [package]
-name = "hcom"
-version = "0.7.32"
+name = "claude-duo"
+version = "0.1.0"
 edition = "2024"
-authors = ["hcom"]
-description = "CLI for coding agents to message, inspect and control other agents across terminals"
+authors = ["Claude Duo", "hcom"]
+description = "Two independent Claude Code accounts that build one objective together"
 license = "MIT"
-homepage = "https://github.com/aannoo/hcom"
-repository = "https://github.com/aannoo/hcom"
+homepage = "https://github.com/leofdezzz/claude-duo"
+repository = "https://github.com/leofdezzz/claude-duo"
+default-run = "claude-duo"
 rust-version = "1.89"
 
 [lints.cargo]

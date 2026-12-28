@@ -394,6 +394,50 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "claude-duo"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "atuin-vt100",
+ "base64 0.23.1",
+ "bytes",
+ "chacha20poly1305",
+ "chrono",
+ "clap",
+ "conpty-assets",
+ "crossterm",
+ "dirs",
+ "glob",
+ "libc",
+ "lru 0.19.2",
+ "nix 0.32.0",
+ "portable-pty",
+ "rand 0.10.5",
+ "ratatui",
+ "regex",
+ "rumqttc-v5-next",
+ "rusqlite",
+ "rustls",
+ "rustls-native-certs",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "sha2 0.11.3",
+ "shell-words",
+ "signal-hook 0.4.6",
+ "tempfile",
+ "terminal-colorsaurus",
+ "thiserror 2.0.24",
+ "toml",
+ "toml_edit",
+ "unicode-segmentation",
+ "unicode-width",
+ "uuid",
+ "webpki-roots",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -927,50 +971,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8fe4badf6aa94b0c8888a01da97c6c5b5757556ca683880f3bc77ff3ca3d2aae"
 dependencies = [
  "hashbrown",
-]
-
-[[package]]
-name = "hcom"
-version = "0.7.32"
-dependencies = [
- "anyhow",
- "atuin-vt100",
- "base64 0.23.1",
- "bytes",
- "chacha20poly1305",
- "chrono",
- "clap",
- "conpty-assets",
- "crossterm",
- "dirs",
- "glob",
- "libc",
- "lru 0.19.2",
- "nix 0.32.0",
- "portable-pty",
- "rand 0.10.5",
- "ratatui",
- "regex",
- "rumqttc-v5-next",
- "rusqlite",
- "rustls",
- "rustls-native-certs",
- "serde",
- "serde_json",
- "serial_test",
- "sha2 0.11.3",
- "shell-words",
- "signal-hook 0.4.6",
- "tempfile",
- "terminal-colorsaurus",
- "thiserror 2.0.24",
- "toml",
- "toml_edit",
- "unicode-segmentation",
- "unicode-width",
- "uuid",
- "webpki-roots",
- "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -2,13 +2,15 @@
 
 Issues and pull requests are welcome. Thanks for contributing!
 
+Claude Duo lives in `src/duo/`; the rest is hcom, kept as close to [upstream](https://github.com/aannoo/hcom) as possible. Problems that also happen with plain hcom belong there. See [the architecture](docs/ARQUITECTURA.md).
+
 ## Development
 
 Prerequisites: Rust 1.89+. See pinned [Rust toolchain](rust-toolchain.toml).
 
 ```bash
-git clone https://github.com/aannoo/hcom.git
-cd hcom
+git clone https://github.com/leofdezzz/claude-duo.git
+cd claude-duo
 cargo build
 cargo test
 ```
@@ -36,6 +38,12 @@ HCOM_DIR=$PWD/.hcom HCOM_DEV_ROOT=$PWD hcom claude
 ```
 
 ## CI
+
+Claude Duo end to end, with the real `claude` binary and no model usage:
+
+```bash
+cargo test --test claude_duo -- --ignored
+```
 
 Run the full CI gate locally:
 

@@ -1,3 +1,5 @@
+> This is the README of [hcom](https://github.com/aannoo/hcom) 0.7.32 by aannoo, the engine inside Claude Duo. Its install commands get the original hcom, not Claude Duo.
+
 # hcom
 
 [![CI](https://github.com/aannoo/hcom/actions/workflows/ci.yml/badge.svg)](https://github.com/aannoo/hcom/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/aannoo/hcom)](https://github.com/aannoo/hcom/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/aannoo/hcom/blob/main/LICENSE)
@@ -388,7 +390,7 @@ brew uninstall hcom
 
 ## Contributing
 
-Issues and PRs welcome. Build from source and dev setup: [CONTRIBUTING.md](CONTRIBUTING.md)
+Issues and PRs welcome. Build from source and dev setup: [CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ## License
 

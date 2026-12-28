@@ -2,13 +2,23 @@
 
 ## Supported versions
 
-Security fixes are made against the latest release of hcom. Users should upgrade to the newest version when a security fix is published.
+Security fixes are made against the latest release of Claude Duo. Users should upgrade to the newest version when a security fix is published.
 
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub's Security tab using Report a vulnerability.
 
+## Claude Duo
+
+- Both agents, and the check and setup commands they agree on, run unattended with your user's access. Use it on repositories you trust.
+- Each account keeps its credentials in its own `CLAUDE_CONFIG_DIR`. Claude Duo never reads or copies them.
+- Worktrees, reservations and the edit guard prevent accidents between the agents. They are not a sandbox.
+- Nothing is pushed, and your branch only changes with `claude-duo merge`.
+
 ## Relay security
+
+The rest of this document is about hcom, the engine. Claude Duo does not use its relay.
+
 
 - Relay payloads are end-to-end encrypted. Brokers do not see data.
 - Treat the join token like an SSH key or API key.
