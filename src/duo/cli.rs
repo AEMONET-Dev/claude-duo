@@ -102,10 +102,18 @@ impl Text {
     }
 }
 
+fn parse_max_hours(value: &str) -> std::result::Result<f64, String> {
+    value
+        .parse::<f64>()
+        .ok()
+        .filter(|hours| hours.is_finite() && *hours >= 0.0)
+        .ok_or_else(|| "must be 0 (no limit) or a positive number of hours".to_string())
+}
+
 #[derive(Args)]
 struct Limits {
     /// Pause after this many hours of work (0 = no limit) [default: 8]
-    #[arg(long)]
+    #[arg(long, value_parser = parse_max_hours)]
     max_hours: Option<f64>,
     /// Pause after this many output tokens, both agents together (0 = no limit) [default: 0]
     #[arg(long)]
@@ -1004,6 +1012,59 @@ mod tests {
         assert!(parse(&["start", "build", "it", "--check", "make test"]).is_ok());
         assert!(parse(&["screen", "a", "--type", "1", "--enter"]).is_ok());
         assert!(parse(&["nonsense"]).is_err());
+    }
+
+    #[test]
+    fn max_hours_rejects_values_that_would_disable_the_limit() {
+        for command in ["start", "resume"] {
+            for value in ["-1", "NaN", "inf", "-inf"] {
+                let flag = format!("--max-hours={value}");
+                let mut args = vec!["claude-duo", command];
+                if command == "start" {
+                    args.push("objective");
+                }
+                args.push(&flag);
+                match Cli::try_parse_from(args) {
+                    Err(error) => {
+                        assert_eq!(error.kind(), clap::error::ErrorKind::ValueValidation);
+                        assert!(
+                            error
+                                .to_string()
+                                .contains("0 (no limit) or a positive number")
+                        );
+                    }
+                    Ok(_) => panic!("{command} accepted {flag}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn max_hours_accepts_zero_and_finite_positive_values() {
+        for command in ["start", "resume"] {
+            for (value, expected) in [
+                (None, None),
+                (Some("0"), Some(0.0)),
+                (Some("0.5"), Some(0.5)),
+                (Some("8"), Some(8.0)),
+            ] {
+                let mut args = vec!["claude-duo", command];
+                if command == "start" {
+                    args.push("objective");
+                }
+                if let Some(value) = value {
+                    args.extend(["--max-hours", value]);
+                }
+                let cli = Cli::try_parse_from(args).expect("valid limit");
+                let actual = match cli.command {
+                    Some(Command::Start(options)) => options.limits.max_hours,
+                    Some(Command::Resume(limits)) => limits.max_hours,
+                    _ => panic!("unexpected command"),
+                };
+                assert_eq!(actual, expected);
+            }
+        }
+        assert_eq!(RunConfig::default().max_hours, 8.0);
     }
 
     #[test]
